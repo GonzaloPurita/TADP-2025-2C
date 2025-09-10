@@ -6,12 +6,13 @@ class Document
     @atributos = atributos
     @hijos = []
     
-    instance_eval(&tags) if tags
+    @valor = instance_eval(&tags) if tags
   end
 
   def method_missing(label, *args, &block)
     hijo = Document.new(label, args[0], &block)
     @hijos << hijo
+    nil
   end
 
   def xml()
@@ -25,7 +26,10 @@ class Document
     hijos.each do |hijo|
       hijo.xml()
     end
-    puts "</#{label}>"
+
+    puts @valor if @valor
+    puts "</#{label}>" if label
+    
   end
 end
 
