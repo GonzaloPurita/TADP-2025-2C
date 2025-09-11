@@ -76,7 +76,6 @@ end
 gabi = Tag
   .with_label('persona')
   .with_attribute('nombre', 'Gabriel')
-  .with_attribute('edad', 27)
   .with_child(
     Tag
       .with_label('telefono')
@@ -94,3 +93,69 @@ gabi = Tag
   )
 
 puts gabi.xml
+
+class Documento
+  def initialize(&block)
+    dsl_context = ContextoDSL.new
+    dsl_context.instance_eval(&block) #evaluo el bloque en dsl context
+
+    @first_tag = dsl_context.hijos.first #agarro la unica raiz
+  end
+
+  def xml
+    @first_tag.xml #imprimo el xml 
+  end
+end
+
+
+class ContextoDSL
+  attr_reader :hijos
+
+  def initialize
+    @hijos = []
+  end
+
+  def method_missing(nombre_etiqueta, *argumentos, &bloque)
+    atributos = argumentos.first.is_a?(Hash) ? argumentos.first : {} #si el primer argumento es un hash son atributos, sino vacio
+
+    etiqueta = Tag.with_label(nombre_etiqueta.to_s) #transformo la etiqueta a string
+
+    atributos.each do |clave, valor|
+      etiqueta.with_attribute(clave.to_s, valor)
+    end
+
+    if bloque
+      contexto_interno = ContextoDSL.new
+      valor_devuelto = contexto_interno.instance_eval(&bloque)
+
+      if contexto_interno.hijos.any?
+        contexto_interno.hijos.each do |hijo|
+          etiqueta.with_child(hijo)
+        end
+      else
+        etiqueta.with_child(valor_devuelto)
+      end
+    end
+
+    @hijos << etiqueta #agrego la etiqueta creada
+
+    nil
+  end
+
+  def respond_to_missing?(_nombre, _incluye_privado = false)
+    true
+  end
+end
+
+
+documento = Documento.new do
+	alumno nombre: "Matias", legajo: "123456-7" do
+		telefono { "1234567890" }
+            estado es_regular: true do
+              finales_rendidos { 3 }
+              materias_aprobadas { 5 }
+            end
+	end
+end
+
+puts documento.xml
