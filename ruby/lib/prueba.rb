@@ -73,40 +73,93 @@ class Array
   end
 end
 
-gabi = Tag
-  .with_label('persona')
-  .with_attribute('nombre', 'Gabriel')
-  .with_child(
-    Tag
-      .with_label('telefono')
-      .with_child('12345678')
-  )
-  .with_child(
-    Tag
-      .with_label('email')
-      .with_child('gajuarez@...')
-  )
-  .with_child(
-    Tag
-      .with_label('activo')
-      .with_child(true)
-  )
-
-puts gabi.xml
-
-class Documento
+class Document
   def initialize(&block)
-    dsl_context = ContextoDSL.new
-    dsl_context.instance_eval(&block) #evaluo el bloque en dsl context
-
-    @first_tag = dsl_context.hijos.first #agarro la unica raiz
+    dsl = ContextoDSL.new
+    dsl.instance_eval(&block)
+    @first_tag = dsl.hijos.first
   end
 
   def xml
-    @first_tag.xml #imprimo el xml 
+    @first_tag.xml
+  end
+
+  def self.serialize(objeto)
+    AutoXML.new.serializar_raiz(objeto)
   end
 end
 
+class AutoXML
+  PRIMITIVAS = [String, Numeric, TrueClass, FalseClass, NilClass].freeze
+
+  def serializar_raiz(objeto)
+    construir_tag(objeto, etiqueta_de_clase(objeto))
+  end
+
+  private
+
+  def construir_tag(objeto, etiqueta)
+    tag = Tag.with_label(etiqueta)
+    lectores(objeto).each do |atributo|
+      valor = objeto.public_send(atributo)
+      if primitivo?(valor)
+        tag.with_attribute(atributo.to_s, valor)
+      elsif valor.is_a?(Array)
+        agregar_array(tag, valor)
+      else
+        tag.with_child(construir_tag(valor, atributo.to_s))
+      end
+    end
+    tag
+  end
+
+  def agregar_array(tag_padre, arreglo)
+    arreglo.each do |elem|
+      if primitivo?(elem)
+        tag_padre.with_child(Tag.with_label(etiqueta_de_clase(elem)).with_child(elem))
+      elsif elem.is_a?(Array)
+        hijo = Tag.with_label('array')
+        agregar_array(hijo, elem)
+        tag_padre.with_child(hijo)
+      else
+        tag_padre.with_child(construir_tag(elem, etiqueta_de_clase(elem)))
+      end
+    end
+  end
+
+  def lectores(objeto)
+    objeto.instance_variables
+          .map { |iv| iv.to_s.delete('@').to_sym }
+          .select { |m| objeto.respond_to?(m) && objeto.method(m).arity == 0 }
+  end
+
+  def primitivo?(v)
+    PRIMITIVAS.any? { |k| v.is_a?(k) }
+  end
+
+  def etiqueta_de_clase(o)
+    o.nil? ? 'nil' : o.class.name.to_s.downcase
+  end
+end
+
+class Alumno
+  attr_reader :nombre, :legajo, :estado
+  def initialize(nombre, legajo, telefono, estado)
+    @nombre = nombre
+    @legajo = legajo
+    @telefono = telefono
+    @estado = estado
+  end
+end
+
+class Estado
+  attr_reader :finales_rendidos, :materias_aprobadas, :es_regular
+  def initialize(finales_rendidos, materias_aprobadas, es_regular)
+    @finales_rendidos = finales_rendidos
+    @materias_aprobadas = materias_aprobadas
+    @es_regular = es_regular
+  end
+end
 
 class ContextoDSL
   attr_reader :hijos
@@ -116,29 +169,21 @@ class ContextoDSL
   end
 
   def method_missing(nombre_etiqueta, *argumentos, &bloque)
-    atributos = argumentos.first.is_a?(Hash) ? argumentos.first : {} #si el primer argumento es un hash son atributos, sino vacio
-
-    etiqueta = Tag.with_label(nombre_etiqueta.to_s) #transformo la etiqueta a string
-
-    atributos.each do |clave, valor|
-      etiqueta.with_attribute(clave.to_s, valor)
-    end
+    atributos = argumentos.first.is_a?(Hash) ? argumentos.first : {}
+    etiqueta = Tag.with_label(nombre_etiqueta.to_s)
+    atributos.each { |clave, valor| etiqueta.with_attribute(clave.to_s, valor) }
 
     if bloque
       contexto_interno = ContextoDSL.new
       valor_devuelto = contexto_interno.instance_eval(&bloque)
-
       if contexto_interno.hijos.any?
-        contexto_interno.hijos.each do |hijo|
-          etiqueta.with_child(hijo)
-        end
+        contexto_interno.hijos.each { |hijo| etiqueta.with_child(hijo) }
       else
         etiqueta.with_child(valor_devuelto)
       end
     end
 
-    @hijos << etiqueta #agrego la etiqueta creada
-
+    @hijos << etiqueta
     nil
   end
 
@@ -148,14 +193,19 @@ class ContextoDSL
 end
 
 
-documento = Documento.new do
-	alumno nombre: "Matias", legajo: "123456-7" do
-		telefono { "1234567890" }
-            estado es_regular: true do
-              finales_rendidos { 3 }
-              materias_aprobadas { 5 }
-            end
-	end
+un_estado = Estado.new(3, 5, true)
+un_alumno = Alumno.new("Matias", "123456-7", "1234567890", un_estado)
+
+documento_manual = Document.new do
+  alumno nombre: un_alumno.nombre, legajo: un_alumno.legajo do
+    estado finales_rendidos: un_alumno.estado.finales_rendidos,
+           materias_aprobadas: un_alumno.estado.materias_aprobadas,
+           es_regular: un_alumno.estado.es_regular
+  end
 end
 
-puts documento.xml
+documento_automatico = Document.serialize(un_alumno)
+
+puts documento_manual.xml
+puts documento_automatico.xml
+puts (documento_manual.xml == documento_automatico.xml)
