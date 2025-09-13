@@ -24,9 +24,9 @@ class Document
     raiz = Tag.with_label(nombreClase_enMinuscula)
 
     # Obtengo todos los métodos con getter (filtrando los que no sean setters y no reciban parámetros)
-    atributos_con_getter = clase.class.instance_methods(false).select { |method| 
-      !method.to_s.end_with?('=') &&  # No son setters --> hago esto porque aparte que me estoy fijando en los getters, si yo tengo un attr_accessor solo quiero el getter
-      clase.class.instance_method(method).arity == 0  # No reciben parámetros
+    atributos_con_getter = clase.class.instance_methods(false).select { |metodo| 
+      !metodo.to_s.end_with?('=') &&  # No son setters --> hago esto porque aparte que me estoy fijando en los getters, si yo tengo un attr_accessor solo quiero el getter
+      clase.class.instance_method(metodo).arity == 0  # No reciben parámetros
     }
 
     # estos son atributos de la raiz
@@ -180,17 +180,17 @@ class Array
   end
 end
 
-module Kernel
+module Kernel # al definirlo en el mixin Kernel, no afecto directamente a la mayoria de objetos que dependen de Object
   def method_missing(nombre, *args, &bloque) # en el nombre va a llegar la annotation
     if nombre.to_s.start_with?("✨") && nombre.to_s.end_with?("✨")
       nombre_de_annotation = nombre.to_s.delete("✨") 
       annotation_class = Object.const_get(nombre_de_annotation) # encuentro una constante con el nombre que le paso, esa cte va a ser la clase
       annotation = annotation_class.new(*args, &bloque) # para cada annotation tengo una clase
 
-      if $pending_annotations.nil?
-        $pending_annotations = [] # global
+      if $annotation_pendiente.nil?
+        $annotation_pendiente = [] # global
       end
-        $pending_annotations << annotation
+        $annotation_pendiente << annotation
     else
       super
     end
@@ -199,9 +199,9 @@ end
 
 class Class
   def inherited(clase) # inherited es un hook que se dispara cada vez que se define una clase
-    if $pending_annotations && !$pending_annotations.empty?
-      clase.instance_variable_set(:@annotations, $pending_annotations) # le asigno como variable, las annotations que fui consiguiendo
-      $pending_annotations = [] # lo reseto porque las que habian eran para la primer clase que encuentre
+    if $annotation_pendiente && !$annotation_pendiente.empty?
+      clase.instance_variable_set(:@annotations, $annotation_pendiente) # le asigno como variable, las annotations que fui consiguiendo
+      $annotation_pendiente = [] # lo reseto porque las que habian eran para la primer clase que encuentre
     end
     #super
   end
