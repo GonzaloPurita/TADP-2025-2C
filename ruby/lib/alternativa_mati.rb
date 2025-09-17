@@ -100,7 +100,7 @@ end
 class Document 
 
   def initialize(&bloque)
-    @tag_padre = Tag.new(&bloque)
+    @tag_padre = Tag.new(&bloque) # Abstraccion que lo solucione
   end
 
   def xml
@@ -112,14 +112,14 @@ class Document
   end
 
   def self.get_atributos(unObjeto)
-    getters = unObjeto.public_methods(false)
+    getters = unObjeto.public_methods(false) # quiero saltear los heredados??? Persona -> Alumno. Posible test. mas como la de valen.
     atributos = getters.map { |x| [x, unObjeto.send(x)]}.to_h
     atributos
   end
 
 
   def self.serialize(unObjeto)
-    nombre = get_nombre(unObjeto)
+    nombre = get_nombre(unObjeto) # logica en document? no
     attrs = get_atributos(unObjeto)
 
     tag = Tag.new.with_label(nombre)
@@ -139,4 +139,5 @@ class Document
   end
 
 end
+
 
