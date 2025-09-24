@@ -8,7 +8,7 @@ class Tag
   def initialize(label)
     @label = label
     @attributes = {}
-    @children = []  
+    @children = []
   end
 
   def with_label(label)
@@ -85,6 +85,30 @@ class TagGenerator
     @root
   end
 
+  def serialize(object)
+    nombre = object.class.name.downcase
+
+    tag = Tag.with_label(nombre)
+
+    object.instance_variables.each do |key|
+      attr_name = key.to_s.delete('@')  # Quito el @ a todas los atributos
+        
+      if object.respond_to?(attr_name) # Consulto al objeto si responde al atributo (si tiene getter)
+        value = object.send(attr_name)
+
+        case value
+          when String, Numeric, NilClass, TrueClass, FalseClass
+            tag.with_attribute(attr_name, value)
+          when Array 
+            value.each { |child| tag.with_child(serialize(child))}
+          else
+            tag.with_child(serialize(value))
+        end
+      end
+    end
+    tag
+  end
+
   def method_missing(symbol, *args, &block)
     tag = Tag.with_label(symbol.to_s)
 
@@ -118,85 +142,23 @@ end
 
 class Document 
   attr_reader :root
-  def initialize(&block_definition)
+  def initialize(object=nil, &block_definition)
     tagGenerator = TagGenerator.new
-    @root = tagGenerator.createTag(&block_definition)
+    
+    if block_definition
+      @root = tagGenerator.createTag(&block_definition)
+    else 
+      @root = tagGenerator.serialize(object)
+    end
   end
 
   def xml()
     puts @root.xml
+    @root.xml
   end
 
   def self.serialize(object)
-    nombre = object.class.name.downcase
-
-    tag = Tag.with_label(nombre)
-
-    object.instance_variables.each do |key|
-      attr_name = key.to_s.delete('@')  # Quito el @ a todas los atributos
-        
-      if object.respond_to?(attr_name) # Consulto al objeto si responde al atributo (si tiene getter)
-        value = object.send(attr_name)
-
-        case value
-          when String, Numeric, NilClass, TrueClass, FalseClass
-            tag.with_attribute(attr_name, value)
-          when Array 
-            value.each { |child| tag.with_child(serialize(child))}
-          else
-            tag.with_child(serialize(value))
-        end
-      end
-    end
-    tag
+    Document.new object
   end
 end
-
-documento = Document.new() do
-	alumno nombre: "Matias", legajo: "123456-7" do
-		telefono { "1234567890" }
-    estado es_regular: true do
-      finales_rendidos { 3 }
-      materias_aprobadas { 5 }
-    end
-	end
-end
-
-documento.xml
-
-puts '################################# PT #################################'
-class Alumno
-  attr_reader :nombre, :legajo, :estado
-  def initialize(nombre, legajo, telefono, estado)
-    @nombre = nombre
-    @legajo = legajo
-    @telefono = telefono
-    @estado = estado
-  end
-end
-
-class Estado
-  attr_reader :finales_rendidos, :materias_aprobadas, :es_regular
-  def initialize(finales_rendidos, materias_aprobadas, es_regular)
-    @finales_rendidos = finales_rendidos
-    @es_regular = es_regular
-    @materias_aprobadas = materias_aprobadas
-  end
-end
-
-unEstado = Estado.new(3, 5, true)
-unAlumno = Alumno.new("Matias","123456-8", "1234567890", unEstado)
-
-documento_manual = Document.new do
-  alumno nombre: unAlumno.nombre, legajo: unAlumno.legajo do
-    estado finales_rendidos: unAlumno.estado.finales_rendidos,
-           materias_aprobadas: unAlumno.estado.materias_aprobadas,  
-           es_regular: unAlumno.estado.es_regular
-  end
-end
-
-documento_automatico = Document.serialize(unAlumno)
-
-puts documento_manual.xml
-puts documento_automatico.xml  # Esto debe cumplirse
 
