@@ -95,15 +95,15 @@ class TagGenerator
   end
 
   def serialize(object)
-    # annotations = object.class.instance_variable_get(:@annotations) || []
-    # annotation_label = annotation.find { |etiqueta| etiqueta.is_a?(Label)}
-    # nombre = if annotation_label
-    #             annotation_label.nuevoLabel
-    #         else 
-    #           object.class.name.downcase
-    #         end
+    annotations = object.class.instance_variable_get(:@annotations) || []
+    annotation_label = annotations.find { |etiqueta| etiqueta.is_a?(Label)}
+    nombre = if annotation_label
+                annotation_label.nuevoLabel
+            else 
+              object.class.name.downcase
+            end
 
-    nombre = object.class.name.downcase
+    #nombre = object.class.name.downcase
 
     tag = Tag.with_label(nombre)
 
@@ -221,7 +221,7 @@ def method_missing(annotation, *attr, &block)
     else
       super
     end
-  end
+end
 
 class Class
   def inherited(clase)
@@ -233,6 +233,17 @@ class Class
     end
   end
 end
+
+# class Module
+#   def method_added(name)
+#     puts "LOGGER: Definiendo método de instancia '#{name}' en #{self}"
+#     if AnnotationManager.pendientes && !AnnotationManager.pendientes.empty?
+#       puts "LOGGER: Seteando seteando labels al metodo #{name}".green
+#       self.instance_variable_set(:"@#{name}Annotations", AnnotationManager.pendientes)
+#       AnnotationManager.resetPendientes
+#     end
+#   end
+# end
 
 ✨Label✨("estudiante")
 class Alumno
