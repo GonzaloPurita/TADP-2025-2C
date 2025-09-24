@@ -1,3 +1,13 @@
+require_relative 'annotations'
+class String
+  def red;    "\033[31m#{self}\033[0m"; end
+  def green;  "\033[32m#{self}\033[0m"; end
+  def yellow; "\033[33m#{self}\033[0m"; end
+  def blue;   "\033[34m#{self}\033[0m"; end
+  def bold;   "\033[1m#{self}\033[0m"; end
+end
+
+
 class Tag
   attr_reader :label, :attributes, :children
 
@@ -74,7 +84,6 @@ class Array
 end
 
 class TagGenerator
-
   def initialize
     @current_tag = nil
     @root = nil
@@ -86,6 +95,14 @@ class TagGenerator
   end
 
   def serialize(object)
+    # annotations = object.class.instance_variable_get(:@annotations) || []
+    # annotation_label = annotation.find { |etiqueta| etiqueta.is_a?(Label)}
+    # nombre = if annotation_label
+    #             annotation_label.nuevoLabel
+    #         else 
+    #           object.class.name.downcase
+    #         end
+
     nombre = object.class.name.downcase
 
     tag = Tag.with_label(nombre)
@@ -162,3 +179,69 @@ class Document
   end
 end
 
+################################################################################ 3 ################################################################################
+class AnnotationManager
+  @@pendientes = []
+
+  def self.pendientes
+    @@pendientes
+  end
+
+  def self.resetPendientes
+    @@pendientes = []
+  end
+  
+  def self.createAnnotation(annotation, *attr, &block)
+    puts "LOGGER: Creando annotation #{annotation}".green
+    annotation_name = annotation.to_s.delete("✨")
+
+    begin
+      puts "LOGGER: Buscando clase #{annotation_name}".green
+      annotation_class = Object.const_get(annotation_name)
+      puts "LOGGER: Encontrada clase #{annotation_class}".green
+    rescue NameError => e
+      raise "Annotation inexistente: " + annotation_name
+    end
+    
+    # Crear la annotation
+    puts "LOGGER: Instanciando annotation".green
+    annotation = annotation_class.new(*attr, &block)
+    puts "LOGGER: Annotation instanciada: #{annotation}".green
+
+    puts "LOGGER: Guardando annotation en la lista".green
+    @@pendientes << annotation
+    puts "LOGGER: Annotation instanciada: #{@@pendientes}".green
+  end
+end
+
+def method_missing(annotation, *attr, &block)
+    if annotation.to_s.start_with?("✨") && annotation.to_s.end_with?("✨")
+      puts "LOGGER: Method missing #{annotation}".green
+      AnnotationManager.createAnnotation(annotation, *attr, &block)
+    else
+      super
+    end
+  end
+
+class Class
+  def inherited(clase)
+    puts "LOGGER: Definiendo clase #{clase}".green
+    if AnnotationManager.pendientes && !AnnotationManager.pendientes.empty?
+      puts "LOGGER: Seteando atributo label a clase #{clase}".green
+      clase.instance_variable_set(:@annotations, AnnotationManager.pendientes)
+      AnnotationManager.resetPendientes
+    end
+  end
+end
+
+✨Label✨("estudiante")
+class Alumno
+  attr_reader :nombre
+  def initialize(nombre)
+    @nombre = nombre
+  end
+end
+
+unAlumno = Alumno.new("alumno") 
+puts "LOGGER: Alumno con annotations #{unAlumno.class.instance_variable_get(:@annotations)}".green
+Document.serialize(unAlumno).xml

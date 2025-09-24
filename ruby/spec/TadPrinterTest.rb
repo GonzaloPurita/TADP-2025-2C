@@ -72,7 +72,7 @@ describe 'Al serializar un documento retorna lo esperado' do
   end
 
   documento_automatico = Document.serialize(unAlumno)
-
+  
   it 'Un documento se serializa correctamente de forma manual' do
     expect(documento_manual.xml).to eq("<alumno nombre=\"Matias\" legajo=\"123456-8\">\n\t<estado finales_rendidos=3 materias_aprobadas=5 es_regular=true/>\n</alumno>")
     expect(documento_automatico.xml).to eq("<alumno nombre=\"Matias\" legajo=\"123456-8\">\n\t<estado finales_rendidos=3 es_regular=true materias_aprobadas=5/>\n</alumno>")
