@@ -74,57 +74,58 @@ class Array
 end
 
 class TagGenerator
-  @@current_tag = nil
 
-  def self.createTag(symbol, *args, &block)
-    tag = Tag.with_label(symbol) 
-    args.first.each { |k, v| tag.with_attribute(k, v) } if args.first
-    
-    if block_given?
-      previous_tag = @@current_tag 
-      @@current_tag = tag
-      
+  def initialize
+    @current_tag = nil
+    @root = nil
+  end
+
+  def createTag(&block)
+    instance_eval(&block) if block
+    @root
+  end
+
+  def method_missing(symbol, *args, &block)
+    tag = Tag.with_label(symbol.to_s)
+
+    if args.first
+      args.first.each do |clave, valor| 
+        tag.with_attribute(clave, valor)
+      end
+    end
+
+    @root ||= tag
+
+    if @current_tag
+      @current_tag.with_child(tag)
+    end
+
+    if block
+      prev = @current_tag
+      @current_tag = tag
+
       result = instance_eval(&block)
-      
+
       if result && !result.is_a?(Tag)
         tag.with_child(result)
       end
-      
-      @@current_tag = previous_tag 
+      @current_tag = prev
     end
-    
-    tag
-  end
 
-  def self.method_missing(symbol, *args, &block)
-    child_tag = createTag(symbol, *args, &block)
-    
-    if @@current_tag
-      @@current_tag.with_child(child_tag)
-    end
-    
-    child_tag
+    tag
   end
 end
 
 class Document 
   attr_reader :root
   def initialize(&block_definition)
-    instance_eval(&block_definition)
-  end
-
-  def method_missing(symbol, *args, &block)
-    @root = TagGenerator.createTag(symbol, *args, &block)
+    tagGenerator = TagGenerator.new
+    @root = tagGenerator.createTag(&block_definition)
   end
 
   def xml()
     puts @root.xml
   end
-
-  ######################
-  
-  #####################
-
 
   def self.serialize(object)
     nombre = object.class.name.downcase
