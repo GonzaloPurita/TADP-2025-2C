@@ -31,23 +31,3 @@ class Class
     AnnotationAssociator.addAnnotationsToMethods(method, self)
   end
 end
-
-✨Label✨("estudiante")
-    class AlumnoLabel
-      attr_reader :nombre, :legajo
-      def initialize(nombre, legajo, telefono)
-        @nombre = nombre
-        @legajo = legajo
-        @telefono = telefono
-      end
-
-      ✨Label✨("celular")
-      def telefono
-        @telefono
-      end
-    end
-    
-    unAlumno = AlumnoLabel.new("gonza", "1234566", "123456689")
-    documento_automatico_alumno = Document.serialize(unAlumno)
-
-    documento_automatico_alumno.xml
