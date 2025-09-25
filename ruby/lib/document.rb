@@ -17,7 +17,7 @@ class Document
       puts @root.xml
       @root.xml
     else
-      nil
+      ""
     end
   end
 

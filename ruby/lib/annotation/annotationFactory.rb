@@ -14,8 +14,8 @@ class AnnotationFactory
 
     begin
       annotation_class = Object.const_get(annotation_name)
-    rescue NameError => e
-      raise "Annotation inexistente: " + annotation_name
+    rescue NameError
+      raise "Annotation inexistente: #{annotation_name}"
     end
     
     # Crear la annotation

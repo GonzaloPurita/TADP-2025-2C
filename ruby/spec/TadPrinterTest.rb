@@ -86,3 +86,164 @@ describe 'Al serializar un documento retorna lo esperado' do
   end
   
 end
+
+
+describe 'Label annotation Errores' do
+  it 'dos atributos no pueden tener el mismo nombre' do
+    class AlumnoPruebaLabel
+      attr_reader :nombre, :telefono
+
+      attr_reader :legajo, :estado
+
+      def initialize(nombre, legajo, telefono, estado, dni)
+        @nombre = nombre
+        @legajo = legajo
+        @telefono = telefono
+        @estado = estado
+        @dni = dni
+      end
+
+      ✨Label✨("telefono")
+      def dni
+        @dni
+      end
+    end
+
+    unAlumno = AlumnoPruebaLabel.new("alumno", 123, 255, "Estado", 454) 
+
+    expect {
+        Document.serialize(unAlumno).xml
+      }.to raise_error(RuntimeError, "Annotations duplicadas encontradas")
+  end
+
+  it 'no se puede poner más de una Label a un atributo' do
+    class AlumnoPruebaLabel2
+      ✨Label✨("hola")
+      ✨Label✨("chau")
+      attr_reader :nombre, :legajo, :estado
+
+      def initialize(nombre, legajo, estado)
+        @nombre = nombre
+        @legajo = legajo
+        @estado = estado
+      end
+    end
+
+    unAlumno = AlumnoPruebaLabel2.new("alumno", 123, "holas") 
+
+    expect {
+      Document.serialize(unAlumno).xml
+    }.to raise_error(RuntimeError, "Error: no puedes ponerle mas de una Label annotation a un atributo")
+  end
+
+  it 'no se puede usar una anotacion inexistente a nivel de clase' do
+    expect {
+      ✨LabelDeClase✨("est")
+      class AlumnoPruebaLabel3
+        attr_reader :nombre, :legajo, :estado
+
+        def initialize(nombre, legajo, estado)
+          @nombre = nombre
+          @legajo = legajo
+          @estado = estado
+        end
+      end
+    }.to raise_error(RuntimeError, "Annotation inexistente: LabelDeClase")
+  end
+
+  it 'no se puede usar una anotacion inexistente a nivel de metodo' do
+    expect {
+      class AlumnoPruebaLabel4
+        ✨label✨("chau")
+        attr_reader :nombre, :legajo, :estado
+
+        def initialize(nombre, legajo, estado)
+          @nombre = nombre
+          @legajo = legajo
+          @estado = estado
+        end
+      end
+    }.to raise_error(RuntimeError, "Annotation inexistente: label")
+  end
+
+end
+
+describe 'Label tests' do
+  it 'Label de clase' do
+    ✨Label✨("situacion")
+    class EstadoLabel
+      attr_reader :finales_rendidos, :materias_aprobadas, :es_regular
+      def initialize(finales_rendidos, materias_aprobadas, es_regular)
+        @finales_rendidos = finales_rendidos
+        @es_regular = es_regular
+        @materias_aprobadas = materias_aprobadas
+      end
+    end
+    
+    unEstado = EstadoLabel.new(2, 3, "si")
+    documento_automatico_estado = Document.serialize(unEstado)
+    
+    expect(documento_automatico_estado.xml).to eq("<situacion finales_rendidos=2 es_regular=\"si\" materias_aprobadas=3/>")
+  end
+
+  it 'Label de metodo' do
+    ✨Label✨("estudiante")
+    class AlumnoLabel
+      attr_reader :nombre, :legajo
+      def initialize(nombre, legajo, telefono)
+        @nombre = nombre
+        @legajo = legajo
+        @telefono = telefono
+      end
+
+      ✨Label✨("celular")
+      def telefono
+        @telefono
+      end
+    end
+    
+    unAlumno = AlumnoLabel.new("gonza", "1234566", "123456689")
+    documento_automatico_alumno = Document.serialize(unAlumno)
+    
+    expected_xml = "<estudiante nombre=\"gonza\" legajo=\"1234566\" celular=\"123456689\">\n\t<object/>\n</estudiante>"
+    expect(documento_automatico_alumno.xml).to eq(expected_xml)
+  end
+end
+
+describe 'Ignore tests' do
+  ✨Ignore✨
+  class AlumnoPruebaIgnore    
+    attr_reader :nombre, :legajo, :estado
+    def initialize(nombre, legajo, estado)
+      @nombre = nombre
+      @legajo = legajo
+      @estado = estado
+    end
+  end
+  
+  alumnoIgnorado = AlumnoPruebaIgnore.new("alumno", 123, "holas") 
+  documento_automatico = Document.serialize(alumnoIgnorado)
+
+  it 'que la anotacion Ignore ignore en clase' do
+    expect(documento_automatico.xml).to eq("") # TODO: devuelve nil esto, pero queremos que devuelva ""
+  end
+
+  class AlumnoPruebaIgnore2
+      ✨Ignore✨
+      attr_reader :nombre, :legajo, :estado
+      def initialize(nombre, legajo, estado)
+        @nombre = nombre
+        @legajo = legajo
+        @estado = estado
+      end
+  end
+  
+  alumnoIgnorado2 = AlumnoPruebaIgnore2.new("alumno", 123, "holas") 
+  documento_automatico2 = Document.serialize(alumnoIgnorado2)
+
+  it 'que la anotacion Ignore ignore en attr_reader' do
+    expect(documento_automatico2.xml).to eq("<alumnopruebaignore2/>")
+  end
+  
+end
+

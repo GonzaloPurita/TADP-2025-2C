@@ -64,31 +64,56 @@ class TagGenerator
     atributos_a_serializar = atributos_filtrados.filter do |attr_name|
       object.respond_to?(attr_name)
     end
-    
-    
-    atributos_modificados_por_label = atributos_a_serializar.map do |attr_name|
+
+    atributos_con_labels = atributos_a_serializar.map do |attr_name|
       anns = method_ann[attr_name.to_sym] || []
       if anns.count { |a| a.is_a?(Label) } > 1
         raise "Error: no puedes ponerle mas de una Label annotation a un atributo"
       end
       label_ann = anns.find { |a| a.is_a?(Label) }
-      nombre_posta = label_ann ? label_ann.nuevoLabel : attr_name
-      nombre_posta
+      nombre_para_xml = label_ann ? label_ann.nuevoLabel : attr_name
+      [attr_name, nombre_para_xml] 
     end
     
-    verifyRepetition(atributos_modificados_por_label)
+    # Verificar repeticiones solo en los nombres para XML
+    nombres_xml = atributos_con_labels.map { |original, xml_name| xml_name }
+    verifyRepetition(nombres_xml)
 
-    atributos_modificados_por_label.each do |attr_name|
-        value = object.send(attr_name)
+    atributos_con_labels.each do |attr_name, xml_name|
+        value = object.send(attr_name)  # Usar nombre original para obtener valor
         case value
           when String, Numeric, NilClass, TrueClass, FalseClass
-            tag.with_attribute(attr_name, value)
+            tag.with_attribute(xml_name, value)  # Usar nombre XML para el atributo
           when Array 
             value.each { |child| tag.with_child(serialize(child))}
           else
             tag.with_child(serialize(value))
       end
     end
+    
+    # atributos_modificados_por_label = atributos_a_serializar.map do |attr_name|
+    #   anns = method_ann[attr_name.to_sym] || []
+    #   if anns.count { |a| a.is_a?(Label) } > 1
+    #     raise "Error: no puedes ponerle mas de una Label annotation a un atributo"
+    #   end
+    #   label_ann = anns.find { |a| a.is_a?(Label) }
+    #   nombre_posta = label_ann ? label_ann.nuevoLabel : attr_name
+    #   nombre_posta
+    # end
+    
+    # verifyRepetition(atributos_modificados_por_label)
+
+    # atributos_modificados_por_label.each do |attr_name|
+    #     value = object.send(attr_name)
+    #     case value
+    #       when String, Numeric, NilClass, TrueClass, FalseClass
+    #         tag.with_attribute(attr_name, value)
+    #       when Array 
+    #         value.each { |child| tag.with_child(serialize(child))}
+    #       else
+    #         tag.with_child(serialize(value))
+    #   end
+    # end
     tag
   end
 
