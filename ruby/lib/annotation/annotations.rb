@@ -1,8 +1,8 @@
 class Label
-  attr_reader :nuevoLabel
+  attr_reader :newLabel
 
-  def initialize(nuevoNombre)
-    @nuevoLabel = nuevoNombre
+  def initialize(newName)
+    @newLabel = newName
   end
 end
 

@@ -32,98 +32,21 @@ class Class
   end
 end
 
-document = Document.new() do
-      alumno nombre: "Matias", legajo: "123456-7" do
-        telefono { "1234567890" }
-        estado es_regular: true do
-          finales_rendidos { 3 }
-          materias_aprobadas { 5 }
-        end
+✨Label✨("estudiante")
+    class AlumnoLabel
+      attr_reader :nombre, :legajo
+      def initialize(nombre, legajo, telefono)
+        @nombre = nombre
+        @legajo = legajo
+        @telefono = telefono
+      end
+
+      ✨Label✨("celular")
+      def telefono
+        @telefono
       end
     end
-  
-document.xml
-
-# class Alumno
-#   ✨Ignore✨
-#   attr_reader :nombre, :telefono
-  
-#   attr_reader :legajo, :estado
-  
-#   def initialize(nombre, legajo, telefono, estado, dni)
-#     @nombre = nombre
-#     @legajo = legajo
-#     @telefono = telefono
-#     @estado = estado
-#     @dni = dni
-#   end
-
-#   ✨Ignore✨
-#   def dni
-#     @dni
-#   end
-# end
-
-# ✨Ignore✨
-# class Estado
-#   attr_reader :finales_rendidos, :materias_aprobadas, :es_regular
-#   def initialize(finales_rendidos, materias_aprobadas, es_regular)
-#     @finales_rendidos = finales_rendidos
-#     @es_regular = es_regular
-#     @materias_aprobadas = materias_aprobadas
-#   end
-# end
-
-
-# ✨Label✨("estudiante")
-# class Alumno
-#   attr_reader :nombre, :legajo, :estado
-#   def initialize(nombre, legajo, telefono, estado)
-#     @nombre = nombre
-#     @legajo = legajo
-#     @telefono = telefono
-#     @estado = estado
-#   end
-
-#   ✨Label✨("celular")
-# unAlumno = Alumno.new("alumno", "1233", "45456", Estado.new(3, 5, "no"), "456454165874") 
-# Document.serialize(unAlumno).xml
-#   def telefono
-#     @telefono
-#   end
-# end
-
-
-# ✨Label✨("estudiante")
-# # ✨Ignore✨
-# class Alumno
-#   ✨Ignore✨
-#   attr_reader :nombre
-#   def initialize(nombre)
-#     @nombre = nombre
-#   end
-# end
-
-
-# class Alumno
-#   # ✨Ignore✨
-#   attr_reader :nombre, :telefono
-
-#   attr_reader :legajo, :estado
-
-#   def initialize(nombre, legajo, telefono, estado, dni)
-#     @nombre = nombre
-#     @legajo = legajo
-#     @telefono = telefono
-#     @estado = estado
-#     @dni = dni
-#   end
-
-#   ✨Label✨("telefono")
-#   def dni
-#     @dni
-#   end
-# end
-
-# unAlumno = Alumno.new("alumno", 123, 255, "Caca", 454) 
-# Document.serialize(unAlumno).xml
+    
+unAlumno = AlumnoLabel.new("gonza", "1234566", "123456689")
+documento_automatico_alumno = Document.serialize(unAlumno)
+documento_automatico_alumno.xml
