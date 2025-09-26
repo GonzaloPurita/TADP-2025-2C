@@ -56,6 +56,17 @@ class Inline
 end
 
 class Custom
+  def initialize(&block)
+    raise "Error: no se puede poner la anotacion custom sin bloque" if block.nil?
+    @block = block
+  end
+
+  def apply(object)
+    puts "llamo a document con #{object} y #{@block}"
+    Document.new(object, &@block)
+  end
+
+
   def class_annotation?()
     true
   end

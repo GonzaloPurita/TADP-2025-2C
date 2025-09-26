@@ -4,11 +4,13 @@ class Document
   attr_reader :root
   def initialize(object=nil, &block_definition)
     tagGenerator = TagGenerator.new
-    
-    if block_definition
+    puts "LLECO ACA CON #{object} Y #{block_definition.inspect}"
+    if block_definition && object.nil?
       @root = tagGenerator.createTag(&block_definition)
+    elsif block_definition
+      @root = tagGenerator.createTag(object, &block_definition)
     else 
-      @root = tagGenerator.serialize(object)
+      @root = tagGenerator.serializeWhenCustom(object)
     end
   end
 

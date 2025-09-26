@@ -37,25 +37,49 @@ class TagGenerator
     tag
   end
 
-  def createTag(&block)
-    instance_eval(&block) if block
+  def createTag(context=nil, &block)
+    if context.nil?
+      instance_eval(&block) if block
+    else
+      instance_exec(context, &block)
+    end
     @root
+  end
+
+  def hasCustomAnnotation(clazz)
+    AnnotationManager.getClassAnnotations(clazz).any? do |ann|
+      ann.is_a?(Custom)
+    end
+  end
+
+  def serializeWhenCustom(object)
+    isClassAndhasCustomAnnotation = object.is_a?(Object) && hasCustomAnnotation(object)
+    case isClassAndhasCustomAnnotation
+    when true
+      customAnnotation = AnnotationManager.getClassAnnotations(object).find do |ann|
+        ann.is_a?(Custom)
+      end
+      customAnnotation.apply(object).root
+
+    when false
+      serialize(object)
+    end
   end
 
   def serialize(object) 
     nameModifiedByAnnotations = AnnotationManager.getNameModifiedByAnnotations(object)
     return nil if nameModifiedByAnnotations.nil?
-    tag = Tag.with_label(nameModifiedByAnnotations)
     attributesModifiedByAnnotations = AnnotationManager.getAttributesModifiedByAnnotations(object)
-
+    
+    tag = Tag.with_label(nameModifiedByAnnotations)
     attributesModifiedByAnnotations.each do |attrName, value|
-        case value
-          when String, Numeric, NilClass, TrueClass, FalseClass
-            tag.with_attribute(attrName, value)
-          when Array 
-            value.each { |child| tag.with_child(serialize(child))}
-          else
-            tag.with_child(serialize(value))
+      case value
+      when String, Numeric, NilClass, TrueClass, FalseClass
+        tag.with_attribute(attrName, value)
+      when Array 
+        value.each { |child| tag.with_child(serialize(child))}
+      else
+        tag.with_child(serialize(value))
       end
     end
     tag

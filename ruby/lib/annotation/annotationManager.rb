@@ -13,7 +13,7 @@ class AnnotationManager
     # If class has Ignore Annotation returns nil
     return nil if classAnnotations.any? { |ann| ann.is_a?(Ignore) }
     
-    annotationLabel = classAnnotations.find { |ann| ann.is_a?(Label) }
+    annotationLabel = classAnnotations.reverse.find { |ann| ann.is_a?(Label) }
     name = annotationLabel ? annotationLabel.newLabel : object.class.name.downcase
     name
   end
