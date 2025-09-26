@@ -46,14 +46,12 @@ class TagGenerator
     nameModifiedByAnnotations = AnnotationManager.getNameModifiedByAnnotations(object)
     return nil if nameModifiedByAnnotations.nil?
     tag = Tag.with_label(nameModifiedByAnnotations)
-    
     attributesModifiedByAnnotations = AnnotationManager.getAttributesModifiedByAnnotations(object)
 
-    attributesModifiedByAnnotations.each do |originalName, labelName|
-        value = object.send(originalName)
+    attributesModifiedByAnnotations.each do |attrName, value|
         case value
           when String, Numeric, NilClass, TrueClass, FalseClass
-            tag.with_attribute(labelName, value)
+            tag.with_attribute(attrName, value)
           when Array 
             value.each { |child| tag.with_child(serialize(child))}
           else

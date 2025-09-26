@@ -9,11 +9,24 @@ class Label
   def class_annotation?
     true
   end
+
+  def getAttributeModifiedByAnnotation(tuple)
+    attr_name, value = tuple
+    
+    name = @newLabel ? @newLabel : attr_name
+    [name, value]
+  end
 end
+
+class ProcessingIgnoredField < StandardError; end
 
 class Ignore
   def class_annotation?()
     true
+  end
+
+  def getAttributeModifiedByAnnotation(tuple)
+    raise ProcessingIgnoredField, "Se debe ignorar la tupla"
   end
 end
 
@@ -23,16 +36,24 @@ class Inline
     @block = block
   end
 
+  def valid?(obj)
+    [String, Numeric, NilClass, TrueClass, FalseClass].any? { |klass| obj.is_a?(klass) }
+  end
+
   def class_annotation?()
     false
   end
 
-  def serializeField(field)
-    @block.call(field)
-  end
-  
-end
+  def getAttributeModifiedByAnnotation(tuple)
+    attr_name, value = tuple
 
+    newValue = @block.call(value)
+    if (!valid?(newValue))
+      raise "luego de aplicar el bloque el campo no tiene un tipo representable con un atributo"
+    end
+    [attr_name, newValue]
+  end
+end
 
 class Custom
   def class_annotation?()

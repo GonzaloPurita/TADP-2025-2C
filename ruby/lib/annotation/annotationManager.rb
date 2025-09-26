@@ -18,37 +18,42 @@ class AnnotationManager
     name
   end
 
-  def self.verifyUniqueNameAttributes(tuplaList)
-    newNames = tuplaList.map { |originalName, labelName| labelName }
+  def self.verifyUniqueNameAttributes(attributesNames)
+    newNames = attributesNames.map { |name| name }
+    raise "Annotations duplicadas encontradas" if newNames.uniq.size != newNames.size
+  end
+  
+  def self.deleteIgnored(tupleList)
+    tupleList.filter do |attr_name, value| 
+      !attr_name.nil? && !value.nil?
+    end
+  end
+
+  def self.verifyUniqueNameAtributesFromTuples(modifiedAttributesByAnnotations) 
+    newNames = modifiedAttributesByAnnotations.map { |attr_name, value| attr_name }
     raise "Annotations duplicadas encontradas" if newNames.uniq.size != newNames.size
   end
 
   def self.getAttributesModifiedByAnnotations(object)
     methodAnnotations = getMethodsAnnotations(object)
     attributesNames = object.instance_variables.map { |a| a.to_s.delete('@') }
-    
-
-    # Filtrar los que no tienen ignore
-    notIgnoredAttributes = attributesNames.filter do |a|
-      !(methodAnnotations[a.to_sym]&.any? { |annotation| annotation.is_a?(Ignore) }) # el & devuelve nil si el objeto es nil, sino es nil el objeto llama al metodo
-    end # el & hace que si methodAnnotations[attr.to_sym] es nil devuelve nil 
-
-    notIgnoredGettersNames = notIgnoredAttributes.filter do |attr_name|
+    attributesNames = attributesNames.filter do |attr_name|
       object.respond_to?(attr_name)
     end
-    
-    modifiedAttributesByLabel = notIgnoredGettersNames.map do |attr_name|
-      anns = methodAnnotations[attr_name.to_sym] || []
-      if anns.count { |a| a.is_a?(Label) } > 1
-        raise "Error: no puedes ponerle mas de una Label annotation a un atributo"
-      end
-      label_ann = anns.find { |a| a.is_a?(Label) }
-      name = label_ann ? label_ann.newLabel : attr_name
-      [attr_name, name]
-    end
-    verifyUniqueNameAttributes(modifiedAttributesByLabel)
-    modifiedAttributesByLabel
-  end
 
-  
+    modifiedAttributesByAnnotations = attributesNames.map do |attr_name|
+      annotations = methodAnnotations[attr_name.to_sym] || []
+      begin
+        annotations.reduce([attr_name, object.send(attr_name)]) do |accumulated, annotation| 
+        annotation.getAttributeModifiedByAnnotation(accumulated)
+      end
+      rescue ProcessingIgnoredField
+        [nil, nil]
+      end
+    end
+    modifiedAttributesByAnnotations = self.deleteIgnored(modifiedAttributesByAnnotations)
+    verifyUniqueNameAtributesFromTuples(modifiedAttributesByAnnotations)
+    # [ |attr_name, value| ]
+    modifiedAttributesByAnnotations
+  end
 end

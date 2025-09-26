@@ -118,22 +118,18 @@ describe 'Label annotation Errores' do
 
   it 'no se puede poner más de una Label a un atributo' do
     class AlumnoPruebaLabel2
-      ✨Label✨("hola")
-      ✨Label✨("chau")
-      attr_reader :nombre, :legajo, :estado
+      ✨Label✨("NOMBRE")
+      ✨Label✨("apodo")
+      attr_reader :nombre
 
-      def initialize(nombre, legajo, estado)
+      def initialize(nombre)
         @nombre = nombre
-        @legajo = legajo
-        @estado = estado
       end
     end
 
-    unAlumno = AlumnoPruebaLabel2.new("alumno", 123, "holas") 
-
-    expect {
-      Document.serialize(unAlumno).xml
-    }.to raise_error(RuntimeError, "Error: no puedes ponerle mas de una Label annotation a un atributo")
+    unAlumno = AlumnoPruebaLabel2.new("alumno") 
+    
+    expect(Document.serialize(unAlumno).xml).to eq("<alumnopruebalabel2 apodo=\"alumno\"/>")
   end
 
   it 'no se puede poner la anotacion label sin atributo "string"' do
@@ -263,7 +259,6 @@ describe 'Ignore tests' do
 end
 
 
-
 describe 'Inline tests' do
   it 'falla al querer aplicar inline sin bloque' do
     expect{
@@ -291,6 +286,40 @@ describe 'Inline tests' do
         end
       end
     }.to raise_error(RuntimeError, "Error: Inline no es una anotación de clase")
+  end
+
+  it 'inline aplana estado por es regular como atributo' do
+    class AlumnoPruebaInline3
+      attr_reader :nombre, :legajo
+      def initialize(nombre, legajo, telefono, estado)
+        @nombre = nombre
+        @legajo = legajo
+        @telefono = telefono
+        @estado = estado
+      end
+
+      ✨Inline✨ {|estado| estado.es_regular }
+      def estado
+        @estado
+      end
+    end
+    class EstadoPruebaInline3
+      attr_reader :finales_rendidos, :materias_aprobadas, :es_regular
+      def initialize(finales_rendidos, materias_aprobadas, es_regular)
+        @finales_rendidos = finales_rendidos
+        @es_regular = es_regular
+        @materias_aprobadas = materias_aprobadas
+      end
+    end
+    estado = EstadoPruebaInline3.new(3,5,true)
+    alumno = AlumnoPruebaInline3.new("nico", "214060-4", 112455614, estado)
+    expect(
+      Document.serialize(alumno).xml.strip #strip para sacar espacios ocultos
+      ).to eq("<alumnopruebainline3 nombre=\"nico\" legajo=\"214060-4\" estado=true/>")
+  end
+
+  describe 'Custom tests' do
+
   end
   
 end

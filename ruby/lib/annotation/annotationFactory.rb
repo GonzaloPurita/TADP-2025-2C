@@ -11,7 +11,6 @@ class AnnotationFactory
   
   def self.createAnnotation(annotation, *attr, &block)
     annotation_name = annotation.to_s.delete("✨")
-
     begin
       annotation_class = Object.const_get(annotation_name)
     rescue NameError
