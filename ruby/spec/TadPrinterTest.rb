@@ -136,6 +136,21 @@ describe 'Label annotation Errores' do
     }.to raise_error(RuntimeError, "Error: no puedes ponerle mas de una Label annotation a un atributo")
   end
 
+  it 'no se puede poner la anotacion label sin atributo "string"' do
+    expect {
+      ✨Label✨
+      class AlumnoPruebaLabelSinAtributo
+        attr_reader :nombre, :legajo, :estado
+  
+        def initialize(nombre, legajo, estado)
+          @nombre = nombre
+          @legajo = legajo
+          @estado = estado
+        end
+      end
+    }.to raise_error(RuntimeError, "Error: no se puede poner la anotacion label sin atributo")
+  end
+
   it 'no se puede usar una anotacion inexistente a nivel de clase' do
     expect {
       ✨LabelDeClase✨("est")
@@ -247,3 +262,35 @@ describe 'Ignore tests' do
   
 end
 
+
+
+describe 'Inline tests' do
+  it 'falla al querer aplicar inline sin bloque' do
+    expect{
+      class AlumnoPruebaInline1
+        ✨Inline✨
+        attr_reader :nombre, :legajo, :estado
+        def initialize(nombre, legajo, estado)
+          @nombre = nombre
+          @legajo = legajo
+          @estado = estado
+        end
+      end
+    }.to raise_error(RuntimeError, "Error: no se puede poner la anotacion inline sin bloque")
+  end
+
+  it 'falla al querer aplicar inline a una clase' do
+    expect{
+      ✨Inline✨ { |var| puts var }
+      class AlumnoPruebaInline2  
+        attr_reader :nombre, :legajo, :estado
+        def initialize(nombre, legajo, estado)
+          @nombre = nombre
+          @legajo = legajo
+          @estado = estado
+        end
+      end
+    }.to raise_error(RuntimeError, "Error: Inline no es una anotación de clase")
+  end
+  
+end
