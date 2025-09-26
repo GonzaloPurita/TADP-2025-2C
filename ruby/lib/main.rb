@@ -73,6 +73,8 @@ class Array
   end
 end
 
+
+=begin
 nuevoTag = Tag
 .with_label('alumno')
 .with_child(
@@ -91,7 +93,7 @@ nuevoTag.with_child(
         .with_label('ojo')
         .with_child('ojito')
 )
-
+=end
 #puts nuevoTag.xml
 
 

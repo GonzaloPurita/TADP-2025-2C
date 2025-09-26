@@ -1,5 +1,7 @@
 require_relative 'main'
-require_relative 'dominio'
+
+$annotations = []
+$pending_annotations = []
 
 class Document
     #COMIENZO PUNTO 1
@@ -54,11 +56,55 @@ class Document
 
     #FIN PUNTO 1
 
+    #HELPER PTO 2:
+    def label_for_class(klass)
+      $annotations
+        .reverse                                  
+        .select { |a| a[:kind] == :class && a[:target] == klass }
+        .flat_map { |a| a[:annotations] }
+        .find { |ann| ann.is_a?(::Label) }
+        &.nombre
+    end
+
+    def label_for_method(klass, method_name) #encuentra la ultima etiqueta asociada al metodo
+      $annotations
+        .reverse
+        .select { |a|
+          a[:target] == klass &&
+          (
+            (a[:kind] == :instance_method && a[:name] == method_name) ||
+            ([:attr_reader, :attr_accessor].include?(a[:kind]) && Array(a[:name]).include?(method_name))
+          )
+        }
+        .flat_map { |a| a[:annotations] }
+        .find { |ann| ann.is_a?(Label) }
+        &.nombre
+    end
+
+    def ignored_class?(klass) #si la clase tiene asociada alguna etiqueta Ignore
+      $annotations.reverse.any? { |a|
+        a[:kind] == :class && a[:target] == klass &&
+        a[:annotations].any? { |ann| ann.is_a?(Ignore) }
+      }
+    end
+
+    def ignored_method?(klass, method_name) #si el metodo tiene asociada alguna etiqueta Ignore 
+      $annotations.reverse.any? { |a|
+        a[:target] == klass &&
+        (
+          (a[:kind] == :instance_method && a[:name] == method_name) ||
+          ([:attr_reader, :attr_accessor].include?(a[:kind]) && Array(a[:name]).include?(method_name))
+        ) &&
+        a[:annotations].any? { |ann| ann.is_a?(Ignore) }
+      }
+    end
+
+
     #COMIENZO PUNTO 2
     def serializar(objeto)        
-        #@tagActual = Tag.with_label(@nombreClase)
-        nombre_clase = objeto.class.name.downcase
-        
+        #nombre_clase = objeto.class.name.downcase
+        etiqueta_clase = label_for_class(objeto.class) || objeto.class.name.downcase
+      
         metodos = objeto.class.instance_methods(false)
         metodosConGetter = []
 
@@ -69,14 +115,19 @@ class Document
         end
 
         instance_eval do
-            send(nombre_clase) do
-                metodosConGetter.each do |simbolo| #no es tratado como un bloque aca, sino que prioriza el each
-                    retorno = objeto.public_send(simbolo) #obtengo el dato desde el getter del objeto
-                    if PRIMITIVAS.any? {|t| retorno.is_a?(t)}
-                        #puts "Retorno.. #{retorno} y simbolo #{simbolo}"
-                        instance_eval { send(simbolo) {retorno}}
-                    else #es una clase
-                        instance_eval { send(simbolo) {serializar(retorno)}}
+            send(etiqueta_clase) do
+                metodosConGetter.each do |metodo| #no es tratado como un bloque aca, sino que prioriza el each
+                  if !ignored_method?(objeto.class,metodo) #lo trato si no es un metodo ignorado
+                    etiqueta_attr = label_for_method(objeto.class, metodo) || metodo
+                      retorno = objeto.public_send(metodo) #obtengo el dato desde el getter del objeto
+                      if PRIMITIVAS.any? {|t| retorno.is_a?(t)}
+                          #puts "Retorno.. #{retorno} y simbolo #{simbolo}"
+                          instance_eval { send(etiqueta_attr) {retorno}}
+                      else #es una clase
+                        if !ignored_class?(retorno.class) #verifico si no es una clase ignorada
+                          instance_eval { send(etiqueta_attr) {serializar(retorno)}}
+                        end
+                      end
                     end
                 end  
             end
@@ -90,31 +141,29 @@ class Document
         @pilaTags.clear
         @tagRaiz = nil
         serializar(objeto)
-        puts xml
+        xml
     end
     #FIN PUNTO 2
-
 end
 
 
-documento = Document.new do
-	alumno nombre: "Matias", legajo: "123456-7" do
-		telefono { "1234567890" }
-            estado es_regular: true do
-              finales_rendidos { 3 }
-              materias_aprobadas { 5 }
-            end
-	end
-end
+# documento = Document.new do
+# 	alumno nombre: "Matias", legajo: "123456-7" do
+# 		telefono { "1234567890" }
+#         estado es_regular: true do
+#           finales_rendidos { 3 }
+#           materias_aprobadas { 5 }
+#         end
+# 	end
+# end
 
 #puts documento.xml
 
-unEstado = Estado.new(3, 5, true)
-unAlumno = Alumno.new("Matias","123456-8", "1234567890", unEstado)
 
-documento.serialize(unAlumno)
+#unEstado = Estado.new(3, 5, true)
+#unAlumno = Alumno.new("Matias","123456-8", "1234567890", unEstado)
 
-
+#documento.serialize(unAlumno)
 
 
 #comienzo pto 3
@@ -124,9 +173,7 @@ class AnnotationError < StandardError; end
 class UnknownAnnotation < AnnotationError; end
 class BadAnnotationArguments < AnnotationError; end
 
-$annotations = []
-
-module Annotations
+module Annotations #mixin para agregar en la clase OBJECT y que todo el mundo pueda entrar a este method missing ante un llamado a algo que no existe
   def method_missing(name, *args, &block)
     s = name.to_s
     if s.start_with?("✨") && s.end_with?("✨")
@@ -142,7 +189,8 @@ module Annotations
       #instancio con args y block
       begin
         instance = klass.new(*args, &block)
-        puts "Clase #{base} instanciada correctamente"
+        $pending_annotations << instance #guardo las anotaciones que se van declarando
+        #puts "Clase #{base} instanciada correctamente con instancia #{instance}"
       rescue ArgumentError => e
         raise BadAnnotationArguments, "No se pudo instanciar #{base}: #{e.message}"
       end
@@ -151,7 +199,6 @@ module Annotations
       #$annotations << { name: base, instance: instance }
       return nil
     end
-    super
   end
 
   def respond_to_missing?(name, include_private = false)
@@ -160,8 +207,144 @@ module Annotations
   end
 end
 
-Object.prepend(Annotations)
+Object.prepend(Annotations) #coloco el mixin en la clase object
 
+class Class #abro la clase class para overridear el inherited y cada vez que se instancie una clase entonces la asocio a la anotacion que tuvo arriba
+  def inherited(subclass) #una vez que se declara la clase me fijo si hay anotaciones pendientes
+    if !$pending_annotations.empty?  
+      $annotations << { target: subclass, kind: :class, name: subclass.name, annotations: $pending_annotations.dup }
+      $pending_annotations.clear     
+    end
+  end
+end 
+
+class Module #abro la clase module para overridear los metodos method_added, attr_reader, etc
+  def method_added(method)
+    unless Thread.current[:__in_attr__] #ignoro los metodos creados por attr...
+      if !$pending_annotations.empty?
+        $annotations << { target: self, kind: :instance_method, name: method, annotations: $pending_annotations.dup }
+        $pending_annotations.clear
+      end
+    end
+  end
+
+  def singleton_method_added(name)
+      if !$pending_annotations.empty?
+      $annotations << { target: self, kind: :class_method, name: name, annotations: $pending_annotations.dup }
+      $pending_annotations.clear
+    end
+  end
+
+  alias_method :__orig_attr_reader__,   :attr_reader
+  alias_method :__orig_attr_accessor__, :attr_accessor
+
+  def attr_reader(*syms)
+    Thread.current[:__in_attr__] = true #flag para que no entre en method_added
+    if !$pending_annotations.empty?
+      $annotations << { target: self, kind: :attr_reader, name: syms, annotations: $pending_annotations.dup }
+      $pending_annotations.clear
+    end
+    __orig_attr_reader__(*syms)
+  ensure
+    Thread.current[:__in_attr__] = false
+  end
+
+  def attr_accessor(*syms)
+    Thread.current[:__in_attr__] = true #flag para que no se dispare method_added
+    if !$pending_annotations.empty?
+      $annotations << { target: self, kind: :attr_accessor, name: syms, annotations: $pending_annotations.dup }
+      $pending_annotations.clear
+    end
+    __orig_attr_accessor__(*syms)
+  ensure
+    Thread.current[:__in_attr__] = false
+  end
+end
+
+
+class Label
+  attr_reader :nombre
+  def initialize(nombre); @nombre = nombre; end
+end
+
+class Ignore 
+  def initialize
+  end
+end
+
+✨Label✨("estudiante")
+class Alumno
+  attr_reader :nombre, :legajo, :estado
+  def initialize(nombre, legajo, telefono, estado)
+    @nombre = nombre
+    @legajo = legajo
+    @telefono = telefono
+    @estado = estado
+  end
+
+  ✨Ignore✨
+  def telefono
+    @telefono
+  end
+end
+
+✨Ignore✨
+class Estado
+  attr_reader :finales_rendidos, :materias_aprobadas, :es_regular
+  def initialize(finales_rendidos, materias_aprobadas, es_regular)
+    @finales_rendidos = finales_rendidos
+    @es_regular = es_regular
+    @materias_aprobadas = materias_aprobadas
+  end
+end
+
+unEstado = Estado.new(3, 5, true)
+unAlumno = Alumno.new("Matias", "123456-7", "1234567890", unEstado)
+
+puts Document.new.serialize(unAlumno)
+
+
+
+
+=begin
+
+puts label_for_class(Alumno)           # => "estudiante"
+puts label_for_method(Alumno, :telefono) # => "celular"
+puts label_for_class(Estado)           # => "situacion"
+
+
+
+# === Clases de prueba para annotations ===
+class AnnClass;   def initialize; end; end
+class AnnInst;    def initialize; end; end
+class AnnClsMeth; def initialize; end; end
+class AnnAttr;    def initialize; end; end
+
+# === Uso ===
+✨AnnClass✨
+class Demo
+  ✨AnnInst✨
+  def foo; end
+
+  ✨AnnClsMeth✨
+  def self.bar; end
+
+  ✨AnnAttr✨
+  attr_reader :x
+
+  ✨AnnAttr✨
+  attr_accessor :y
+end
+
+require 'pp'
+pp $annotations
+
+
+
+=end
+
+=begin
+# DEFINICIONES DE PRUEBA:
 # ===== Clases de annotation =====
 class AnnotationAplicadaADocente; def initialize; end; end
 class OtraAnnotationAplicadaADocente; def initialize; end; end
@@ -195,12 +378,18 @@ class Docente
 end
 
 
+
+#=== Inspección rápida ===
+require 'pp'
+pp $annotations
+=end
+
 =begin
+
 puts "=== Annotations instanciadas (simple) ==="
 $annotations.each_with_index do |ann, i|
   puts "##{i+1} #{ann[:name]} -> instancia: #{ann[:instance].inspect}"
 end
-
 
 
 
