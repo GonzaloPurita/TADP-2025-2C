@@ -1,5 +1,5 @@
 require_relative './tag'
-require_relative '../annotation/AnnotationManager.rb'
+require_relative '../annotation/annotationManager'
 
 class TagGenerator
   def initialize
