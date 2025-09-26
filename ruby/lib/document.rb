@@ -142,14 +142,14 @@ module Annotations
       #instancio con args y block
       begin
         instance = klass.new(*args, &block)
-        puts "Clase #{} instanciada correctamente"
+        puts "Clase #{base} instanciada correctamente"
       rescue ArgumentError => e
         raise BadAnnotationArguments, "No se pudo instanciar #{base}: #{e.message}"
       end
 
       #guardo para inspección
       #$annotations << { name: base, instance: instance }
-      #return nil
+      return nil
     end
     super
   end
