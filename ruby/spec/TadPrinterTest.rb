@@ -205,7 +205,7 @@ describe 'Label tests' do
     unAlumno = AlumnoLabel.new("gonza", "1234566", "123456689")
     documento_automatico_alumno = Document.serialize(unAlumno)
     
-    expected_xml = "<estudiante nombre=\"gonza\" legajo=\"1234566\" celular=\"123456689\">\n\t<object/>\n</estudiante>"
+    expected_xml = "<estudiante nombre=\"gonza\" legajo=\"1234566\" celular=\"123456689\"/>"
     expect(documento_automatico_alumno.xml).to eq(expected_xml)
   end
 end
@@ -225,7 +225,7 @@ describe 'Ignore tests' do
   documento_automatico = Document.serialize(alumnoIgnorado)
 
   it 'que la anotacion Ignore ignore en clase' do
-    expect(documento_automatico.xml).to eq("") # TODO: devuelve nil esto, pero queremos que devuelva ""
+    expect(documento_automatico.xml).to eq("")
   end
 
   class AlumnoPruebaIgnore2

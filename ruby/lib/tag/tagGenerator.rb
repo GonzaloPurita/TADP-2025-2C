@@ -42,9 +42,11 @@ class TagGenerator
     @root
   end
 
-  def serialize(object)
-    tag = Tag.with_label(AnnotationManager.getNameModifiedByAnnotations(object))
-    return nil if tag == nil
+  def serialize(object) 
+    nameModifiedByAnnotations = AnnotationManager.getNameModifiedByAnnotations(object)
+    return nil if nameModifiedByAnnotations.nil?
+    tag = Tag.with_label(nameModifiedByAnnotations)
+    
     attributesModifiedByAnnotations = AnnotationManager.getAttributesModifiedByAnnotations(object)
 
     attributesModifiedByAnnotations.each do |originalName, labelName|

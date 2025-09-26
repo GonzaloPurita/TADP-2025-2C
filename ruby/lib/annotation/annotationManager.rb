@@ -18,10 +18,16 @@ class AnnotationManager
     name
   end
 
+  def self.verifyUniqueNameAttributes(tuplaList)
+    newNames = tuplaList.map { |originalName, labelName| labelName }
+    raise "Annotations duplicadas encontradas" if newNames.uniq.size != newNames.size
+  end
+
   def self.getAttributesModifiedByAnnotations(object)
     methodAnnotations = getMethodsAnnotations(object)
     attributesNames = object.instance_variables.map { |a| a.to_s.delete('@') }
- 
+    
+
     # Filtrar los que no tienen ignore
     notIgnoredAttributes = attributesNames.filter do |a|
       !(methodAnnotations[a.to_sym]&.any? { |annotation| annotation.is_a?(Ignore) }) # el & devuelve nil si el objeto es nil, sino es nil el objeto llama al metodo
@@ -44,8 +50,5 @@ class AnnotationManager
     modifiedAttributesByLabel
   end
 
-  private
-  def self.verifyUniqueNameAttributes(attributes)
-    raise "Annotations duplicadas encontradas" if attributes.uniq.size != attributes.size
-  end
+  
 end
