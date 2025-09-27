@@ -72,7 +72,10 @@ class TagGenerator
           when Array 
             value.each { |child| tag.with_child(serialize(child))}
           else
-            tag.with_child(serialize(value))
+            if !AnnotationManager.getIgnoreAnnotation(value).nil?
+            else
+              tag.with_child(serialize(value))
+            end
       end
     end
     tag
