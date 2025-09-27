@@ -99,9 +99,31 @@ class Document
       }
     end
 
+    def inline_class?(klass)
+      $annotations.reverse.any? { |a|
+        a[:kind] == :class && a[:target] == klass &&
+        a[:annotations].any? { |ann| ann.is_a?(Inline) }
+      }
+    end
+
+    def inline_proc_for_method(klass, method_name)
+      proc = $annotations.reverse.find { |a|
+        a[:target] == klass &&
+        (
+          (a[:kind] == :instance_method && a[:name] == method_name) ||
+          ([:attr_reader, :attr_accessor].include?(a[:kind]) && Array(a[:name]).include?(method_name))
+        ) &&
+        a[:annotations].any? { |ann| ann.is_a?(Inline) }
+      }
+      return nil unless proc
+      proc[:annotations].find { |ann| ann.is_a?(Inline) }.proc
+    end
 
     #COMIENZO PUNTO 2
     def serializar(objeto)        
+        if inline_class?(objeto.class)
+          raise InlineNotAllowedOnClass, "Inline no está permitido en clases (#{objeto.class})"
+        end
         #nombre_clase = objeto.class.name.downcase
         etiqueta_clase = label_for_class(objeto.class) || objeto.class.name.downcase
       
@@ -118,17 +140,32 @@ class Document
             send(etiqueta_clase) do
                 metodosConGetter.each do |metodo| #no es tratado como un bloque aca, sino que prioriza el each
                   if !ignored_method?(objeto.class,metodo) #lo trato si no es un metodo ignorado
-                    etiqueta_attr = label_for_method(objeto.class, metodo) || metodo
+                      etiqueta_attr = label_for_method(objeto.class, metodo) || metodo #TODO: || metodo nose si esta ok, revisar
                       retorno = objeto.public_send(metodo) #obtengo el dato desde el getter del objeto
-                      if PRIMITIVAS.any? {|t| retorno.is_a?(t)}
+                      
+                      proc_inline = inline_proc_for_method(objeto.class, metodo)
+                      
+                      if proc_inline
+                        valor = proc_inline.call(retorno)
+                        if PRIMITIVAS.any? { |t| valor.is_a?(t)}
+                          instance_eval {send(etiqueta_attr) {valor}}
+                        else
+                          raise InlineNotRepresentable, "Inline de #{objeto.class}##{metodo} no devolvió un tipo representable"
+                        end
+                      elsif PRIMITIVAS.any? {|t| retorno.is_a?(t)}
                           #puts "Retorno.. #{retorno} y simbolo #{simbolo}"
-                          instance_eval { send(etiqueta_attr) {retorno}}
+                          instance_eval { send(etiqueta_attr) {retorno}}                      
                       else #es una clase
                         if !ignored_class?(retorno.class) #verifico si no es una clase ignorada
-                          instance_eval { send(etiqueta_attr) {serializar(retorno)}}
+                          if !inline_class?(retorno.class)
+                            instance_eval { send(etiqueta_attr) {serializar(retorno)}}
+                          else
+                            puts "Clase #{retorno.class} definida como Inline, es invalido" #lanzar excepcion
+                            raise InlineNotAllowedOnClass, "Inline no está permitido en clases (#{retorno.class})"
+                          end
                         end
                       end
-                    end
+                  end
                 end  
             end
         end
@@ -173,6 +210,9 @@ class AnnotationError < StandardError; end
 class UnknownAnnotation < AnnotationError; end
 class BadAnnotationArguments < AnnotationError; end
 
+class InlineNotAllowedOnClass < StandardError; end
+class InlineNotRepresentable < StandardError; end
+
 module Annotations #mixin para agregar en la clase OBJECT y que todo el mundo pueda entrar a este method missing ante un llamado a algo que no existe
   def method_missing(name, *args, &block)
     s = name.to_s
@@ -209,6 +249,8 @@ end
 
 Object.prepend(Annotations) #coloco el mixin en la clase object
 
+
+#hooks:
 class Class #abro la clase class para overridear el inherited y cada vez que se instancie una clase entonces la asocio a la anotacion que tuvo arriba
   def inherited(subclass) #una vez que se declara la clase me fijo si hay anotaciones pendientes
     if !$pending_annotations.empty?  
@@ -272,6 +314,48 @@ class Ignore
   end
 end
 
+class Inline
+  attr_reader :proc
+  def initialize(&block)
+    raise ArgumentError, "Inline requiere un bloque {|x| ... }" unless block
+    @proc = block
+  end
+end
+
+class Alumno
+
+  ✨Inline✨ {|campo| campo.upcase }
+  attr_reader :nombre, :legajo
+  def initialize(nombre, legajo, telefono, estado)
+    @nombre = nombre
+    @legajo = legajo
+    @telefono = telefono
+    @estado = estado
+  end
+
+  ✨Inline✨ {|estado| estado.es_regular }
+  def estado
+    @estado
+  end
+end
+
+class Estado
+  attr_reader :finales_rendidos, :materias_aprobadas, :es_regular
+  def initialize(finales_rendidos, materias_aprobadas, es_regular)
+    @finales_rendidos = finales_rendidos
+    @es_regular = es_regular
+    @materias_aprobadas = materias_aprobadas
+  end
+end
+
+# --- Instancias y serialización ---
+un_estado = Estado.new(3, 5, true)
+un_alumno = Alumno.new("Matias", "123456-7", "1234567890", un_estado)
+
+puts Document.new.serialize(un_alumno)
+
+
+=begin
 ✨Label✨("estudiante")
 class Alumno
   attr_reader :nombre, :legajo, :estado
@@ -288,7 +372,7 @@ class Alumno
   end
 end
 
-✨Ignore✨
+✨Inline✨
 class Estado
   attr_reader :finales_rendidos, :materias_aprobadas, :es_regular
   def initialize(finales_rendidos, materias_aprobadas, es_regular)
@@ -303,7 +387,7 @@ unAlumno = Alumno.new("Matias", "123456-7", "1234567890", unEstado)
 
 puts Document.new.serialize(unAlumno)
 
-
+=end
 
 
 =begin
