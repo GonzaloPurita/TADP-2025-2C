@@ -335,7 +335,7 @@ end
         end
 
       end
-
+      
       ✨Custom✨ do |estado|
         regular { estado.es_regular }
         pendientes { estado.materias_aprobadas - estado.finales_rendidos }
@@ -349,13 +349,17 @@ end
         end
       end
 
-      alumno = AlumnoTestLoco.new("Matias", "123", "123456", EstadoTestLoco.new(3, 5, true))
-      expect(Document.serialize(alumno).xml).to be("<alumnoTestLoco nombre=\"Matias\" legajo=\"123456-7\" telefono=\"1234567890\">
+      alumno = AlumnoTestLoco.new("Matias", "123456-7", "1234567890", EstadoTestLoco.new(3, 5, true))
+      expect(Document.serialize(alumno).xml).to be("<alumnotestLoco nombre=\"Matias\" legajo=\"123456-7\" telefono=\"1234567890\">
           <situacion>
-            <regular>true</regular>
-            <pendientes>2</pendientes>
+              <regular>
+                    true
+              </regular>
+              <pendientes>
+                    2
+            </pendientes>
           </situacion>
-        </alumno>")
+        </alumnotestloco>")
     
     end # it
   end # Describe pequeño
