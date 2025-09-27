@@ -336,6 +336,7 @@ end
 
       end
       
+      ✨Ignore✨
       ✨Custom✨ do |estado|
         regular { estado.es_regular }
         pendientes { estado.materias_aprobadas - estado.finales_rendidos }
