@@ -2,6 +2,12 @@ class AnnotationManager
   def self.getClassAnnotations(object)
     object.class.instance_variable_get(:@class_annotations) || []
   end
+
+  def self.getCustomAnnotation(object)
+    annotations = getClassAnnotations(object)
+    custom = annotations.find { |ann| ann.is_a?(Custom) }
+    custom
+  end
   
   def self.getMethodsAnnotations(object)
     object.class.instance_variable_get(:@method_annotations) || {}
@@ -13,7 +19,7 @@ class AnnotationManager
     # If class has Ignore Annotation returns nil
     return nil if classAnnotations.any? { |ann| ann.is_a?(Ignore) }
     
-    annotationLabel = classAnnotations.find { |ann| ann.is_a?(Label) }
+    annotationLabel = classAnnotations.reverse.find { |ann| ann.is_a?(Label) }
     name = annotationLabel ? annotationLabel.newLabel : object.class.name.downcase
     name
   end
@@ -40,12 +46,12 @@ class AnnotationManager
     attributesNames = attributesNames.filter do |attr_name|
       object.respond_to?(attr_name)
     end
-
+    
     modifiedAttributesByAnnotations = attributesNames.map do |attr_name|
       annotations = methodAnnotations[attr_name.to_sym] || []
       begin
         annotations.reduce([attr_name, object.send(attr_name)]) do |accumulated, annotation| 
-        annotation.getAttributeModifiedByAnnotation(accumulated)
+        annotation.getAttributeModifiedByAnnotation(accumulated) unless annotation.is_a?(Custom)
       end
       rescue ProcessingIgnoredField
         [nil, nil]

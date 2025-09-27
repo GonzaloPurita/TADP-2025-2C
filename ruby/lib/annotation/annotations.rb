@@ -56,7 +56,18 @@ class Inline
 end
 
 class Custom
-  def class_annotation?()
+  attr_reader :block
+
+  def initialize(&block)
+    raise "Error: la anotación Custom requiere un bloque" if block.nil?
+    @block = block
+  end
+
+  def class_annotation?
     true
+  end
+
+  def applyCustomSerialization(object)
+    TagGenerator.new.createTag(object, &@block)
   end
 end

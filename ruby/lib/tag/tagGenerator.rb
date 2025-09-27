@@ -33,16 +33,33 @@ class TagGenerator
       end
       @current_tag = prev
     end
-
     tag
   end
 
-  def createTag(&block)
-    instance_eval(&block) if block
+  def setRoot(newTag)
+    @root = newTag
+    @current_tag = newTag
+  end
+
+  def createTag(object=nil, &block)
+    if object 
+      # SetRoot para que cuando adentro del bloque se tengan hijos se guarden en el tag padre (el de object)
+      setRoot(Tag.with_label(AnnotationManager.getNameModifiedByAnnotations(object)))
+      instance_exec(object, &block) if block # object, al llegar al estado en estado.es_regular como recibió el object como parámetro sabe a quién pedirselo
+    else
+      instance_eval(&block) if block
+    end
     @root
   end
 
   def serialize(object) 
+    customAnnotation = AnnotationManager.getCustomAnnotation(object)
+     
+    if !customAnnotation.nil?
+      nuevoTag = customAnnotation.applyCustomSerialization(object)
+      return nuevoTag
+    end
+
     nameModifiedByAnnotations = AnnotationManager.getNameModifiedByAnnotations(object)
     return nil if nameModifiedByAnnotations.nil?
     tag = Tag.with_label(nameModifiedByAnnotations)

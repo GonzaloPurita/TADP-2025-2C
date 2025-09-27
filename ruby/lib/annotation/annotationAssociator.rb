@@ -14,6 +14,7 @@ class AnnotationAssociator
           raise "Error: #{ann.class.name} no es una anotación de clase"
         end
       end
+      
       context.instance_variable_set(:@class_annotations, AnnotationFactory.pendientes.dup) # dup Copia para no usar el mismo espacio de memoria 
       AnnotationFactory.resetPendientes
     end
@@ -28,6 +29,8 @@ class AnnotationAssociator
       end
       
       context.instance_variable_set(:@method_annotations, met_annotations)
+      puts 'Aca se muestra cada annotation que se guarda'
+      puts "#{met_annotations.inspect} \n #{context}"
       AnnotationFactory.resetPendientes
     end
   end
