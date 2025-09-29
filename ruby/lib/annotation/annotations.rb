@@ -16,6 +16,20 @@ class Label
     name = @newLabel ? @newLabel : attr_name
     [name, value]
   end
+
+  def apply(obj)
+    original_class = obj.class
+    label = @newLabel
+
+    # La idea es que se redefina el metodo class.name pero intentando hacer eso rompi todo, entonces se puede mejorar seguro 
+    obj.define_singleton_method(:nombre_de_label) do
+      label
+    end
+
+    obj
+  end
+
+  
 end
 
 class ProcessingIgnoredField < StandardError; end
@@ -27,6 +41,11 @@ class Ignore
 
   def getAttributeModifiedByAnnotation(tuple)
     raise ProcessingIgnoredField, "Se debe ignorar la tupla"
+  end
+
+  def apply(obj)
+    #TODO
+    obj
   end
 end
 

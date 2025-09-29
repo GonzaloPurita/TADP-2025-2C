@@ -52,18 +52,38 @@ class TagGenerator
     @root
   end
 
-  def serialize(object) 
-    customAnnotation = AnnotationManager.getCustomAnnotation(object)
+  # def serialize(object) 
+  #   customAnnotation = AnnotationManager.getCustomAnnotation(object)
      
-    if !customAnnotation.nil?
-      nuevoTag = customAnnotation.applyCustomSerialization(object)
-      return nuevoTag
-    end
+  #   if !customAnnotation.nil?
+  #     nuevoTag = customAnnotation.applyCustomSerialization(object)
+  #     return nuevoTag
+  #   end
 
-    nameModifiedByAnnotations = AnnotationManager.getNameModifiedByAnnotations(object)
-    return nil if nameModifiedByAnnotations.nil?
-    tag = Tag.with_label(nameModifiedByAnnotations)
-    attributesModifiedByAnnotations = AnnotationManager.getAttributesModifiedByAnnotations(object)
+  #   nameModifiedByAnnotations = AnnotationManager.getNameModifiedByAnnotations(object)
+  #   return nil if nameModifiedByAnnotations.nil?
+  #   tag = Tag.with_label(nameModifiedByAnnotations)
+  #   attributesModifiedByAnnotations = AnnotationManager.getAttributesModifiedByAnnotations(object)
+
+  #   attributesModifiedByAnnotations.each do |attrName, value|
+  #       case value
+  #         when String, Numeric, NilClass, TrueClass, FalseClass
+  #           tag.with_attribute(attrName, value)
+  #         when Array 
+  #           value.each { |child| tag.with_child(serialize(child))}
+  #         else
+  #           if !AnnotationManager.getIgnoreAnnotation(value).nil?
+  #           else
+  #             tag.with_child(serialize(value))
+  #           end
+  #     end
+  #   end
+  #   tag
+  # end
+
+  def serialize(obj) 
+
+    tag = Tag.with_label(obj.nombre_de_label)
 
     attributesModifiedByAnnotations.each do |attrName, value|
         case value
@@ -80,4 +100,5 @@ class TagGenerator
     end
     tag
   end
+    
 end
