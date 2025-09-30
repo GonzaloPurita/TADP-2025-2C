@@ -56,7 +56,7 @@ class Document
 
     #FIN PUNTO 1
 
-    #HELPER PTO 2:
+    #HELPERS PTO 3:
     def label_for_class(klass)
       $annotations
         .reverse                                  
@@ -107,7 +107,7 @@ class Document
     end
 
     def inline_proc_for_method(klass, method_name)
-      proc = $annotations.reverse.find { |a|
+      assoc = $annotations.reverse.find { |a|
         a[:target] == klass &&
         (
           (a[:kind] == :instance_method && a[:name] == method_name) ||
@@ -115,9 +115,37 @@ class Document
         ) &&
         a[:annotations].any? { |ann| ann.is_a?(Inline) }
       }
-      return nil unless proc
-      proc[:annotations].find { |ann| ann.is_a?(Inline) }.proc
+      return nil unless assoc
+      assoc[:annotations].find { |ann| ann.is_a?(Inline) }.proc
     end
+
+    def custom_class?(klass)
+      $annotations.reverse.any? { |a|
+        a[:kind] == :class && a[:target] == klass &&
+        a[:annotations].any? { |ann| ann.is_a?(Custom) }
+      }
+    end
+
+    def custom_block_for_class(klass)
+      assoc = $annotations.reverse.find { |a|
+        a[:kind] == :class && a[:target] == klass &&
+        a[:annotations].any? { |ann| ann.is_a?(Custom) }
+      }
+      return nil unless assoc
+      assoc[:annotations].find { |ann| ann.is_a?(Custom)}.proc
+    end
+
+    def custom_method?(klass, method_name) #si el metodo tiene asociada alguna etiqueta Custom 
+      $annotations.reverse.any? { |a|
+        a[:target] == klass &&
+        (
+          (a[:kind] == :instance_method && a[:name] == method_name) ||
+          ([:attr_reader, :attr_accessor].include?(a[:kind]) && Array(a[:name]).include?(method_name))
+        ) &&
+        a[:annotations].any? { |ann| ann.is_a?(Custom) }
+      }
+    end
+
 
     #COMIENZO PUNTO 2
     def serializar(objeto)        
@@ -137,12 +165,17 @@ class Document
         end
 
         instance_eval do
-            send(etiqueta_clase) do
+            send(etiqueta_clase) do #empiezo a serializar con la etiqueta de la clase como tag raiz
                 metodosConGetter.each do |metodo| #no es tratado como un bloque aca, sino que prioriza el each
-                  if !ignored_method?(objeto.class,metodo) #lo trato si no es un metodo ignorado
+                  if custom_method?(objeto.class, metodo)
+                    raise CustomNotAllowedOnMethod, "Custom no está permitido en metodos (#{metodo})"                                         
+                  elsif !ignored_method?(objeto.class,metodo) #lo trato si no es un metodo ignorado
                       etiqueta_attr = label_for_method(objeto.class, metodo) || metodo #TODO: || metodo nose si esta ok, revisar
                       retorno = objeto.public_send(metodo) #obtengo el dato desde el getter del objeto
                       
+                      
+                      #puts "[#{objeto.class}##{metodo}] -> retorno=#{retorno.inspect} (#{retorno.class})"
+
                       proc_inline = inline_proc_for_method(objeto.class, metodo)
                       
                       if proc_inline
@@ -157,7 +190,12 @@ class Document
                           instance_eval { send(etiqueta_attr) {retorno}}                      
                       else #es una clase
                         if !ignored_class?(retorno.class) #verifico si no es una clase ignorada
-                          if !inline_class?(retorno.class)
+                          if custom_class?(retorno.class)
+                            custom_block = custom_block_for_class(retorno.class)
+                            #puts "[#{objeto.class}##{metodo}] -> retorno=#{retorno.inspect} (#{retorno.class})"
+                            #puts "retorno .. #{retorno}"
+                            instance_eval{send(etiqueta_attr) {instance_exec(retorno,&custom_block)}} #con instance exec ejecuto el bloque custom_proc en el contexto del Document (este pasa a ser self), pasandole retorno como argumento
+                          elsif !inline_class?(retorno.class)
                             instance_eval { send(etiqueta_attr) {serializar(retorno)}}
                           else
                             puts "Clase #{retorno.class} definida como Inline, es invalido" #lanzar excepcion
@@ -183,29 +221,10 @@ class Document
     #FIN PUNTO 2
 end
 
-
-# documento = Document.new do
-# 	alumno nombre: "Matias", legajo: "123456-7" do
-# 		telefono { "1234567890" }
-#         estado es_regular: true do
-#           finales_rendidos { 3 }
-#           materias_aprobadas { 5 }
-#         end
-# 	end
-# end
-
-#puts documento.xml
-
-
-#unEstado = Estado.new(3, 5, true)
-#unAlumno = Alumno.new("Matias","123456-8", "1234567890", unEstado)
-
-#documento.serialize(unAlumno)
-
-
 #comienzo pto 3
 
-# Excepciones
+# EXCEPCIONES
+
 class AnnotationError < StandardError; end
 class UnknownAnnotation < AnnotationError; end
 class BadAnnotationArguments < AnnotationError; end
@@ -213,6 +232,9 @@ class BadAnnotationArguments < AnnotationError; end
 class InlineNotAllowedOnClass < StandardError; end
 class InlineNotRepresentable < StandardError; end
 
+class CustomNotAllowedOnMethod < StandardError; end
+
+#MIXIN PARA ETIQUETAS CON ESTRELLITA
 module Annotations #mixin para agregar en la clase OBJECT y que todo el mundo pueda entrar a este method missing ante un llamado a algo que no existe
   def method_missing(name, *args, &block)
     s = name.to_s
@@ -250,7 +272,8 @@ end
 Object.prepend(Annotations) #coloco el mixin en la clase object
 
 
-#hooks:
+#HOOKS:
+
 class Class #abro la clase class para overridear el inherited y cada vez que se instancie una clase entonces la asocio a la anotacion que tuvo arriba
   def inherited(subclass) #una vez que se declara la clase me fijo si hay anotaciones pendientes
     if !$pending_annotations.empty?  
@@ -303,6 +326,7 @@ class Module #abro la clase module para overridear los metodos method_added, att
   end
 end
 
+#CLASES ETIQUETAS:
 
 class Label
   attr_reader :nombre
@@ -322,6 +346,53 @@ class Inline
   end
 end
 
+class Custom
+  attr_reader :proc
+  def initialize(&block)
+    raise ArgumentError, "Custom requiere un bloque {|obj| ... }" unless block
+    @proc = block
+  end
+end
+
+#PRUEBAS:
+
+class Alumno
+  attr_reader :nombre, :legajo, :telefono
+
+  ✨Label✨("situacion")
+  attr_reader :estado
+
+  def initialize(nombre, legajo, telefono, estado)
+    @nombre = nombre
+    @legajo = legajo
+    @estado = estado
+    @telefono = telefono
+  end
+end
+
+✨Custom✨ do |estado|
+  regular { estado.es_regular }
+  pendientes { estado.materias_aprobadas - estado.finales_rendidos }
+end
+class Estado
+  attr_reader :finales_rendidos, :materias_aprobadas, :es_regular
+  def initialize(finales_rendidos, materias_aprobadas, es_regular)
+    @finales_rendidos = finales_rendidos
+    @materias_aprobadas = materias_aprobadas
+    @es_regular = es_regular
+  end
+end
+
+# --- Instancias ---
+estado = Estado.new(3, 5, true)
+alumno = Alumno.new("Matias", "123456-7", "1234567890", estado)
+
+# --- Serialización ---
+doc = Document.new
+puts doc.serialize(alumno)
+
+
+=begin
 class Alumno
 
   ✨Inline✨ {|campo| campo.upcase }
@@ -354,6 +425,7 @@ un_alumno = Alumno.new("Matias", "123456-7", "1234567890", un_estado)
 
 puts Document.new.serialize(un_alumno)
 
+=end
 
 =begin
 ✨Label✨("estudiante")
