@@ -8,6 +8,12 @@ class AnnotationManager
     custom = annotations.find { |ann| ann.is_a?(Custom) }
     custom
   end
+
+  def self.getIgnoreAnnotation(object)
+    annotations = getClassAnnotations(object)
+    ignore = annotations.find { |ann| ann.is_a?(Ignore) }
+    ignore
+  end
   
   def self.getMethodsAnnotations(object)
     object.class.instance_variable_get(:@method_annotations) || {}

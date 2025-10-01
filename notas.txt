@@ -1,0 +1,4 @@
+# abstraer logica en un mixin y llamar a super -> refactor
+
+
+cambiar typechecks de anotaciones por polimorfismo. Especialmente en annotationManager

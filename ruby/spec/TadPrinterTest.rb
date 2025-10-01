@@ -336,11 +336,12 @@ end
 
       end
       
-      ✨Ignore✨
+      
       ✨Custom✨ do |estado|
         regular { estado.es_regular }
         pendientes { estado.materias_aprobadas - estado.finales_rendidos }
       end
+      # ✨Ignore✨
       class EstadoTestLoco
         attr_reader :finales_rendidos, :materias_aprobadas, :es_regular
         def initialize(finales_rendidos, materias_aprobadas, es_regular)

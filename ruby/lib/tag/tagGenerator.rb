@@ -74,7 +74,7 @@ class TagGenerator
           else
             if !AnnotationManager.getIgnoreAnnotation(value).nil?
             else
-              tag.with_child(serialize(value))
+              tag.with_child(serialize(value).with_label(attrName))
             end
       end
     end
