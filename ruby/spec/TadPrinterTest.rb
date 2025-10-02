@@ -1,11 +1,4 @@
-require_relative '../lib/refactor'
-require_relative '../lib/annotation/annotations'
-require_relative '../lib/tag/tagGenerator'
-require_relative '../lib/tag/tag'
-require_relative '../lib/document'
-require_relative '../lib/array'
-require_relative '../lib/annotation/annotationFactory'
-require_relative '../lib/annotation/annotationAssociator'
+require_relative '../lib/main'
 
 describe 'Test de creación de un Documento: ' do
 
