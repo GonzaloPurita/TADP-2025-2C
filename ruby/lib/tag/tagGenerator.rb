@@ -1,5 +1,6 @@
 require_relative './tag'
 require_relative '../annotation/annotationManager'
+require_relative '../wrapper/wrapper'
 
 class TagGenerator
   def initialize
@@ -53,31 +54,27 @@ class TagGenerator
   end
 
   def serialize(object) 
-    customAnnotation = AnnotationManager.getCustomAnnotation(object)
-     
-    if !customAnnotation.nil?
-      nuevoTag = customAnnotation.applyCustomSerialization(object)
-      return nuevoTag
+    wrapper = Wrapper.new object
+
+    if(wrapper.isIgnored)
+      return ""
     end
 
-    nameModifiedByAnnotations = AnnotationManager.getNameModifiedByAnnotations(object)
-    return nil if nameModifiedByAnnotations.nil?
-    tag = Tag.with_label(nameModifiedByAnnotations)
-    attributesModifiedByAnnotations = AnnotationManager.getAttributesModifiedByAnnotations(object)
+    tag = Tag.with_label(wrapper.getClassName)
+    attributesAndValues = wrapper.getAttributesAndValues 
 
-    attributesModifiedByAnnotations.each do |attrName, value|
+    attributesAndValues.each do |attrName, value|
         case value
           when String, Numeric, NilClass, TrueClass, FalseClass
             tag.with_attribute(attrName, value)
           when Array 
             value.each { |child| tag.with_child(serialize(child))}
           else
-            if !AnnotationManager.getIgnoreAnnotation(value).nil?
-            else
-              tag.with_child(serialize(value).with_label(attrName))
-            end
+            # TODO: solucionar situacion
+            tag.with_child(serialize(value).with_label(attrName))
       end
     end
     tag
   end
 end
+
