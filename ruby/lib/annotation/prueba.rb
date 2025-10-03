@@ -6,7 +6,7 @@ module ClassNameChanger
 
   def className()
     if @newName.nil?
-      @object.class
+      @object.class.name.downcase
     else
       @newName
     end
