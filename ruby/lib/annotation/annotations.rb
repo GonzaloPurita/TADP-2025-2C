@@ -10,11 +10,12 @@ class Label
     true
   end
 
-  def getAttributeModifiedByAnnotation(tuple)
-    attr_name, value = tuple
-    
-    name = @newLabel ? @newLabel : attr_name
-    [name, value]
+  def applyClass(wrap) 
+    wrap.setClassName(@newLabel)
+  end
+
+  def applyMethod(wrap, method)
+    wrap.changeAttributeName(method, @newLabel)
   end
 end
 
@@ -25,8 +26,11 @@ class Ignore
     true
   end
 
-  def getAttributeModifiedByAnnotation(tuple)
-    raise ProcessingIgnoredField, "Se debe ignorar la tupla"
+  def applyClass(wrap) 
+  end
+
+  def applyMethod(wrap, method)
+    wrap.ignoreAttribute(method)
   end
 end
 
@@ -44,14 +48,9 @@ class Inline
     false
   end
 
-  def getAttributeModifiedByAnnotation(tuple)
-    attr_name, value = tuple
-
-    newValue = @block.call(value)
-    if (!valid?(newValue))
-      raise "luego de aplicar el bloque el campo no tiene un tipo representable con un atributo"
-    end
-    [attr_name, newValue]
+  def applyMethod(wrap, method)
+    newValue = @block.call(wrap.send(method))
+    wrap.changeAttributeValue(method, newValue)
   end
 end
 
@@ -67,7 +66,8 @@ class Custom
     true
   end
 
-  def applyCustomSerialization(object)
-    TagGenerator.new.createTag(object, &@block)
+  def applyClass(wrap)
+    TagGenerator.new.createTag(wrap, &@block)
   end
 end
+

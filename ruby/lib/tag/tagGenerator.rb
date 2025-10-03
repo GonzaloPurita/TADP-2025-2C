@@ -1,5 +1,4 @@
 require_relative './tag'
-require_relative '../annotation/annotationManager'
 require_relative '../wrapper/wrapper'
 
 class TagGenerator
@@ -44,8 +43,10 @@ class TagGenerator
 
   def createTag(object=nil, &block)
     if object 
+      # En este caso es un Wrapp      
       # SetRoot para que cuando adentro del bloque se tengan hijos se guarden en el tag padre (el de object)
-      setRoot(Tag.with_label(AnnotationManager.getNameModifiedByAnnotations(object)))
+      #uts "mi objeto es #{object.inspect}"
+      setRoot(Tag.with_label(object.getClassName))
       instance_exec(object, &block) if block # object, al llegar al estado en estado.es_regular como recibió el object como parámetro sabe a quién pedirselo
     else
       instance_eval(&block) if block
@@ -55,9 +56,17 @@ class TagGenerator
 
   def serialize(object) 
     wrapper = Wrapper.new object
-
+    wrapper.verifyUniqueNameAttributes
+    
+    # Es necesario verificar porque es OTRA manera de serializar
     if(wrapper.isIgnored)
-      return ""
+      return nil
+    end
+    
+    # Es necesario verificar porque es OTRA manera de serializar
+    if(wrapper.hasCustom)
+      customTag = wrapper.hasCustom.applyClass(wrapper)
+      return customTag
     end
 
     tag = Tag.with_label(wrapper.getClassName)
@@ -77,4 +86,3 @@ class TagGenerator
     tag
   end
 end
-

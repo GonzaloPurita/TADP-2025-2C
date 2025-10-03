@@ -1,7 +1,6 @@
-module ClassNameChanger
+module ClassChanger
   def setClassName(newName)
     @newName = newName.downcase
-    nil
   end
 
   def getClassName()
@@ -11,43 +10,7 @@ module ClassNameChanger
       @newName.downcase
     end
   end
-end
 
-module AttributeNameChanger
-  def changeAttributeName(attrToChange, newName)
-    # modifiedAttributeValueHashMap.keys -> [[oldName, newName]]
-    @modifiedAttributeValueHashMap.keys.each do |originalAttr, modified|
-      # buscas la key que matchea con el nombre viejo
-      if originalAttr == attrToChange
-        # guardas el value y eliminas la entrada del diccionario
-        value = @modifiedAttributeValueHashMap.delete([originalAttr, modified])
-        @modifiedAttributeValueHashMap.store([attrToChange, newName], value)
-      end
-    end
-  end
-end
-
-module AttributeIgnorer
-  def ignoreAttribute(attrToIgnore)
-    @modifiedAttributeValueHashMap.keys.each do |originalAttr, modified|
-      if originalAttr == attrToIgnore
-        @modifiedAttributeValueHashMap.delete([attrToIgnore, modified])
-      end
-    end
-  end
-end
-
-module AttributeValueChanger
-  def changeAttributeValue(attrToChange, newValue)
-    @modifiedAttributeValueHashMap.keys.each do |originalAttr, modified|
-      if originalAttr == attrToChange
-        @modifiedAttributeValueHashMap.store([attrToChange, modified], newValue)
-      end
-    end
-  end
-end
-
-module ClassIgnorer
   def ignore?(object)
     annotations = object.class.instance_variable_get(:@class_annotations) || []
     ignore = annotations.find { |ann| ann.is_a?(Ignore) }
@@ -57,16 +20,61 @@ module ClassIgnorer
       true
     end
   end
+
+  def label?(object)
+    annotations = object.class.instance_variable_get(:@class_annotations) || []
+    label = annotations.find { |ann| ann.is_a?(Label) }
+    if label.nil?
+      nil
+    else
+      label.newLabel
+    end
+  end
+  
+  def custom?(object)
+    annotations = object.class.instance_variable_get(:@class_annotations) || []
+    custom = annotations.find { |ann| ann.is_a?(Custom) }
+    if custom.nil?
+      nil
+    else
+      custom
+    end
+  end
 end
 
+module AttributeChanger
+  def changeAttributeName(attrToChange, newName) # Sirve para label en un atributo/metodo
+    # modifiedAttributeValueHashMap.keys -> [[oldName, newName]]
+    @modifiedAttributeValueHashMap.keys.each do |originalAttr, modified|
+      # buscas la key que matchea con el nombre viejo
+      if originalAttr.to_s == attrToChange.to_s
+        # guardas el value y eliminas la entrada del diccionario
+        value = @modifiedAttributeValueHashMap.delete([originalAttr, modified])
+        @modifiedAttributeValueHashMap.store([attrToChange, newName], value)
+      end
+    end
+  end
+ 
+  def ignoreAttribute(attrToIgnore) # Sirve para el ignore de un atributo
+    @modifiedAttributeValueHashMap.keys.each do |originalAttr, modified|
+      if originalAttr.to_s == attrToIgnore.to_s
+        @modifiedAttributeValueHashMap.delete([originalAttr, modified])
+      end
+    end
+  end
 
-class Wrapper
-    include ClassNameChanger
-    include AttributeNameChanger
-    include AttributeIgnorer
-    include ClassIgnorer
-    include AttributeValueChanger
+  def changeAttributeValue(attrToChange, newValue) # Sirve para el inline
+    @modifiedAttributeValueHashMap.keys.each do |originalAttr, modified|
+      if originalAttr.to_s == attrToChange.to_s
+        @modifiedAttributeValueHashMap.store([originalAttr, modified], newValue)
+      end
+    end
+  end
+end
 
+class Wrapper #para tratar todas las anotaciones, es como el manager, carga los metodos del objeto y si en el medio hay que hacerles algo a los metodos como cambiarle el nombre de los atributos
+    include ClassChanger
+    include AttributeChanger
 
     def initialize(object)
       @wrappedObj = object
@@ -74,11 +82,26 @@ class Wrapper
 
       @wrappedObj.instance_variables.each do |symbol|
         attr_name = symbol.to_s.delete_prefix("@")  # convierte :@name → "name"
+        modified = attr_name
         if @wrappedObj.respond_to?(attr_name)
           value = @wrappedObj.send(attr_name)
-
+          
+          # Si la clase del atributo tiene label
+          label = label?(value)
+          modified = label unless label.nil?
+          
           # Si la clase del atributo se ignora no lo agrego
-          @modifiedAttributeValueHashMap[[attr_name, attr_name]] = value unless ignore?(value)
+          @modifiedAttributeValueHashMap[[attr_name, modified]] = value unless ignore?(value)
+        end
+      end
+
+      classAnnotations = @wrappedObj.class.instance_variable_get(:@class_annotations) || []
+      classAnnotations.each do |ann| ann.applyClass(self) end
+        
+      methodAnnotations = @wrappedObj.class.instance_variable_get(:@method_annotations) || {}
+      methodAnnotations.each do |method, annotations| 
+        annotations.each do |ann| 
+          ann.applyMethod(self, method) 
         end
       end
     end
@@ -89,83 +112,37 @@ class Wrapper
       end.to_h
     end
 
+    def getAttributes
+      @modifiedAttributeValueHashMap.keys.map { |og_name, name| name }
+    end
+
+     def getOldAttributesAndValues
+      @modifiedAttributeValueHashMap.map do |(og_name, name), value|
+        [og_name, value]
+      end.to_h
+    end
+
     def isIgnored
       ignore?(@wrappedObj)
     end
 
-end
-
-  def self.verifyUniqueNameAttributes(attributesNames)
-    newNames = attributesNames.map { |name| name }
-    raise "Annotations duplicadas encontradas" if newNames.uniq.size != newNames.size
-  end
-
-
-describe 'Test' do
-  class Person
-    attr_accessor :name, :age
-    
-    def initialize(name, age)
-      @name = name
-      @age = age
+    def hasCustom
+      custom?(@wrappedObj)
     end
-    
-    def greet
-      "Hola, soy #{@name}"
+
+    def method_missing(method, *args, &block)
+      attributesAndValues = self.getOldAttributesAndValues
+      methodName = method.to_s
+      
+      if (attributesAndValues.has_key?(methodName))
+        attributesAndValues[methodName]
+      else (@wrappedObj.respond_to?(methodName))
+        @wrappedObj.send(methodName, *args, &block)
+      end
     end
-  end
 
-  before do
-    @person = Person.new("Juan", 30)
-    @wrapped_person = Wrapper.new(@person)
-  end
-
-  it 'Al modificar el nombre de la clase o el nombre de un atributo se modifica' do
-    @wrapped_person.setClassName("littlePerson")
-    @wrapped_person.changeAttributeName("name", "nombre")
-    @wrapped_person.changeAttributeName("name", "littleName")
-    
-    expect(@wrapped_person.getClassName).to eq("littleperson")
-
-    attributesAndValues = @wrapped_person.getAttributesAndValues
-
-    expect(attributesAndValues.has_key?("littleName")).to eq(true)
-    expect(attributesAndValues.has_key?("name")).to eq(false)
-    expect(attributesAndValues.has_key?("nombre")).to eq(false)
-    expect(attributesAndValues.has_key?("age")).to eq(true)
-  end
-
-  it 'Al Ignorar ignora' do
-    @wrapped_person.ignoreAttribute("name")
-
-    attributesAndValues = @wrapped_person.getAttributesAndValues
-    expect(attributesAndValues.has_key?("name")).to eq(false)
-    expect(attributesAndValues.has_key?("age")).to eq(true)
-  end
-
-  it 'Al Ignorar luego de cambiar el nombre ignora' do
-    @wrapped_person.changeAttributeName("name", "nombre")
-    @wrapped_person.changeAttributeName("name", "nombrecito")
-    @wrapped_person.ignoreAttribute("name")
-
-    attributesAndValues = @wrapped_person.getAttributesAndValues
-    expect(attributesAndValues.has_key?("name")).to eq(false)
-    expect(attributesAndValues.has_key?("nombre")).to eq(false)
-    expect(attributesAndValues.has_key?("nombrecito")).to eq(false)
-    expect(attributesAndValues.has_key?("age")).to eq(true)
-  end
-  
-  it 'Al cambiar el value lo cambia' do
-    @wrapped_person.changeAttributeValue("name", "San Martin")
-    @wrapped_person.changeAttributeValue("name", "Belgrano")
-
-    attributesAndValues = @wrapped_person.getAttributesAndValues
-    expect(attributesAndValues["name"]).to eq("Belgrano")
-  end
+    def verifyUniqueNameAttributes()
+      newNames = self.getAttributes.map { |name| name }
+      raise "Annotations duplicadas encontradas" if newNames.uniq.size != newNames.size
+    end 
 end
-
-# TODO 3/10
-# - Caso donde el atributo estado de alumno no tiene label pero la clase Estado tiene label, se queda con el nombre del atributo de alumno en vez de con el nuevo nombre de la clase estado (situacion)
-# - Custom
-# - Modificar lógica de annotations para que usen al wrapper
-# - Apply annotations en el initialize 
