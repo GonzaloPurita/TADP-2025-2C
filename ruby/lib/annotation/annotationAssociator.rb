@@ -29,8 +29,6 @@ class AnnotationAssociator
       end
       
       context.instance_variable_set(:@method_annotations, met_annotations)
-      puts 'Aca se muestra cada annotation que se guarda'
-      puts "#{met_annotations.inspect} \n #{context}"
       AnnotationFactory.resetPendientes
     end
   end

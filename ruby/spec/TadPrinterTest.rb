@@ -1,5 +1,6 @@
 require_relative '../lib/refactor'
 require_relative '../lib/annotation/annotations'
+require_relative '../lib/wrapper/wrapper'
 require_relative '../lib/tag/tagGenerator'
 require_relative '../lib/tag/tag'
 require_relative '../lib/document'
@@ -352,17 +353,71 @@ end
       end
 
       alumno = AlumnoTestLoco.new("Matias", "123456-7", "1234567890", EstadoTestLoco.new(3, 5, true))
-      expect(Document.serialize(alumno).xml).to be("<alumnotestLoco nombre=\"Matias\" legajo=\"123456-7\" telefono=\"1234567890\">
-          <situacion>
-              <regular>
-                    true
-              </regular>
-              <pendientes>
-                    2
-            </pendientes>
-          </situacion>
-        </alumnotestloco>")
+      expect(Document.serialize(alumno).xml).to eq("<alumnotestloco nombre=\"Matias\" legajo=\"123456-7\" telefono=\"1234567890\">\n\t<situacion>\n\t\t<regular>\n\t\t\ttrue\n\t\t</regular>\n\t\t<pendientes>\n\t\t\t2\n\t\t</pendientes>\n\t</situacion>\n</alumnotestloco>")
     
     end # it
   end # Describe pequeño
 end # Describe grande
+
+describe 'Test' do
+  class Person
+    attr_accessor :name, :age
+    
+    def initialize(name, age)
+      @name = name
+      @age = age
+    end
+    
+    def greet
+      "Hola, soy #{@name}"
+    end
+  end
+
+  before do
+    @person = Person.new("Juan", 30)
+    @wrapped_person = Wrapper.new(@person)
+  end
+
+  it 'Al modificar el nombre de la clase o el nombre de un atributo se modifica' do
+    @wrapped_person.setClassName("littlePerson")
+    @wrapped_person.changeAttributeName("name", "nombre")
+    @wrapped_person.changeAttributeName("name", "littleName")
+    
+    expect(@wrapped_person.getClassName).to eq("littleperson")
+
+    attributesAndValues = @wrapped_person.getAttributesAndValues
+
+    expect(attributesAndValues.has_key?("littleName")).to eq(true)
+    expect(attributesAndValues.has_key?("name")).to eq(false)
+    expect(attributesAndValues.has_key?("nombre")).to eq(false)
+    expect(attributesAndValues.has_key?("age")).to eq(true)
+  end
+
+  it 'Al Ignorar ignora' do
+    @wrapped_person.ignoreAttribute("name")
+
+    attributesAndValues = @wrapped_person.getAttributesAndValues
+    expect(attributesAndValues.has_key?("name")).to eq(false)
+    expect(attributesAndValues.has_key?("age")).to eq(true)
+  end
+
+  it 'Al Ignorar luego de cambiar el nombre ignora' do
+    @wrapped_person.changeAttributeName("name", "nombre")
+    @wrapped_person.changeAttributeName("name", "nombrecito")
+    @wrapped_person.ignoreAttribute("name")
+
+    attributesAndValues = @wrapped_person.getAttributesAndValues
+    expect(attributesAndValues.has_key?("name")).to eq(false)
+    expect(attributesAndValues.has_key?("nombre")).to eq(false)
+    expect(attributesAndValues.has_key?("nombrecito")).to eq(false)
+    expect(attributesAndValues.has_key?("age")).to eq(true)
+  end
+  
+  it 'Al cambiar el value lo cambia' do
+    @wrapped_person.changeAttributeValue("name", "San Martin")
+    @wrapped_person.changeAttributeValue("name", "Belgrano")
+
+    attributesAndValues = @wrapped_person.getAttributesAndValues
+    expect(attributesAndValues["name"]).to eq("Belgrano")
+  end
+end

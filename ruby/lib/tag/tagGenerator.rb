@@ -1,5 +1,5 @@
 require_relative './tag'
-require_relative '../annotation/annotationManager'
+require_relative '../wrapper/wrapper'
 
 class TagGenerator
   def initialize
@@ -43,8 +43,10 @@ class TagGenerator
 
   def createTag(object=nil, &block)
     if object 
+      # En este caso es un Wrapp      
       # SetRoot para que cuando adentro del bloque se tengan hijos se guarden en el tag padre (el de object)
-      setRoot(Tag.with_label(AnnotationManager.getNameModifiedByAnnotations(object)))
+      #uts "mi objeto es #{object.inspect}"
+      setRoot(Tag.with_label(object.getClassName))
       instance_exec(object, &block) if block # object, al llegar al estado en estado.es_regular como recibió el object como parámetro sabe a quién pedirselo
     else
       instance_eval(&block) if block
@@ -53,29 +55,32 @@ class TagGenerator
   end
 
   def serialize(object) 
-    customAnnotation = AnnotationManager.getCustomAnnotation(object)
-     
-    if !customAnnotation.nil?
-      nuevoTag = customAnnotation.applyCustomSerialization(object)
-      return nuevoTag
+    wrapper = Wrapper.new object
+    wrapper.verifyUniqueNameAttributes
+    
+    # Es necesario verificar porque es OTRA manera de serializar
+    if(wrapper.isIgnored)
+      return nil
+    end
+    
+    # Es necesario verificar porque es OTRA manera de serializar
+    if(wrapper.hasCustom)
+      customTag = wrapper.hasCustom.applyClass(wrapper)
+      return customTag
     end
 
-    nameModifiedByAnnotations = AnnotationManager.getNameModifiedByAnnotations(object)
-    return nil if nameModifiedByAnnotations.nil?
-    tag = Tag.with_label(nameModifiedByAnnotations)
-    attributesModifiedByAnnotations = AnnotationManager.getAttributesModifiedByAnnotations(object)
+    tag = Tag.with_label(wrapper.getClassName)
+    attributesAndValues = wrapper.getAttributesAndValues 
 
-    attributesModifiedByAnnotations.each do |attrName, value|
+    attributesAndValues.each do |attrName, value|
         case value
           when String, Numeric, NilClass, TrueClass, FalseClass
             tag.with_attribute(attrName, value)
           when Array 
             value.each { |child| tag.with_child(serialize(child))}
           else
-            if !AnnotationManager.getIgnoreAnnotation(value).nil?
-            else
-              tag.with_child(serialize(value).with_label(attrName))
-            end
+            # TODO: solucionar situacion
+            tag.with_child(serialize(value).with_label(attrName))
       end
     end
     tag
