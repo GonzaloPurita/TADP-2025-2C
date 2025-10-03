@@ -1,4 +1,4 @@
-class AnnotationManager
+class AnnotationWrapper
   def self.getClassAnnotations(object)
     object.class.instance_variable_get(:@class_annotations) || []
   end
@@ -6,6 +6,12 @@ class AnnotationManager
   def self.getCustomAnnotation(object)
     annotations = getClassAnnotations(object)
     custom = annotations.find { |ann| ann.is_a?(Custom) }
+    custom
+  end
+
+  def self.getIgnoreAnnotation(object)
+    annotations = getClassAnnotations(object)
+    custom = annotations.find { |ann| ann.is_a?(Ignore) }
     custom
   end
   
