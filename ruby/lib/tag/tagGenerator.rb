@@ -1,5 +1,5 @@
 require_relative './tag'
-require_relative '../annotation/annotationManager'
+require_relative '../annotation/annotationWrapper'
 
 class TagGenerator
   def initialize
@@ -42,37 +42,36 @@ class TagGenerator
   end
 
   def createTag(object=nil, &block)
-    if object 
-      # SetRoot para que cuando adentro del bloque se tengan hijos se guarden en el tag padre (el de object)
-      setRoot(Tag.with_label(AnnotationManager.getNameModifiedByAnnotations(object)))
-      instance_exec(object, &block) if block # object, al llegar al estado en estado.es_regular como recibió el object como parámetro sabe a quién pedirselo
-    else
-      instance_eval(&block) if block
-    end
+    instance_eval(&block) if block
     @root
   end
 
   def serialize(object) 
-    customAnnotation = AnnotationManager.getCustomAnnotation(object)
-     
-    if !customAnnotation.nil?
-      nuevoTag = customAnnotation.applyCustomSerialization(object)
-      return nuevoTag
+    # 1) Crear el wrapper en base al objeto
+    #       - Internamente el initialize debería aplicar anotaciones de clase y de atributos
+    annotationWrapper = AnnotationWrapper.new object
+
+
+    # 2) Serializo el wrapper, que:
+    #       - en caso de no tener anotaciones responde lo mismo que el objeto
+    #       - en caso tenerlas responde modificado
+    # tag = Tag.with_label(annotationWrapper.getClassName)
+    tag = Tag.with_label(object.class.name.downcase)
+
+    attributesNames = object.instance_variables.map { |a| a.to_s.delete('@') }
+    attributesNames = attributesNames.filter do |attr_name|
+      object.respond_to?(attr_name)
     end
 
-    nameModifiedByAnnotations = AnnotationManager.getNameModifiedByAnnotations(object)
-    return nil if nameModifiedByAnnotations.nil?
-    tag = Tag.with_label(nameModifiedByAnnotations)
-    attributesModifiedByAnnotations = AnnotationManager.getAttributesModifiedByAnnotations(object)
-
-    attributesModifiedByAnnotations.each do |attrName, value|
+    attributesNames.each do |attrName|
+      value = object.send(attrName)
         case value
           when String, Numeric, NilClass, TrueClass, FalseClass
             tag.with_attribute(attrName, value)
           when Array 
             value.each { |child| tag.with_child(serialize(child))}
           else
-            tag.with_child(serialize(value))
+            tag.with_child(serialize(value).with_label(attrName))
       end
     end
     tag

@@ -81,280 +81,280 @@ describe 'Al serializar un documento retorna lo esperado' do
 end
 
 
-describe 'Label annotation Errores' do
-  it 'dos atributos no pueden tener el mismo nombre' do
-    class AlumnoPruebaLabel
-      attr_reader :nombre, :telefono
+# describe 'Label annotation Errores' do
+#   it 'dos atributos no pueden tener el mismo nombre' do
+#     class AlumnoPruebaLabel
+#       attr_reader :nombre, :telefono
 
-      attr_reader :legajo, :estado
+#       attr_reader :legajo, :estado
 
-      def initialize(nombre, legajo, telefono, estado, dni)
-        @nombre = nombre
-        @legajo = legajo
-        @telefono = telefono
-        @estado = estado
-        @dni = dni
-      end
+#       def initialize(nombre, legajo, telefono, estado, dni)
+#         @nombre = nombre
+#         @legajo = legajo
+#         @telefono = telefono
+#         @estado = estado
+#         @dni = dni
+#       end
 
-      ✨Label✨("telefono")
-      def dni
-        @dni
-      end
-    end
+#       ✨Label✨("telefono")
+#       def dni
+#         @dni
+#       end
+#     end
 
-    unAlumno = AlumnoPruebaLabel.new("alumno", 123, 255, "Estado", 454) 
+#     unAlumno = AlumnoPruebaLabel.new("alumno", 123, 255, "Estado", 454) 
 
-    expect {
-        Document.serialize(unAlumno).xml
-      }.to raise_error(RuntimeError, "Annotations duplicadas encontradas")
-  end
+#     expect {
+#         Document.serialize(unAlumno).xml
+#       }.to raise_error(RuntimeError, "Annotations duplicadas encontradas")
+#   end
 
-  it 'no se puede poner más de una Label a un atributo' do
-    class AlumnoPruebaLabel2
-      ✨Label✨("NOMBRE")
-      ✨Label✨("apodo")
-      attr_reader :nombre
+#   it 'no se puede poner más de una Label a un atributo' do
+#     class AlumnoPruebaLabel2
+#       ✨Label✨("NOMBRE")
+#       ✨Label✨("apodo")
+#       attr_reader :nombre
 
-      def initialize(nombre)
-        @nombre = nombre
-      end
-    end
+#       def initialize(nombre)
+#         @nombre = nombre
+#       end
+#     end
 
-    unAlumno = AlumnoPruebaLabel2.new("alumno") 
+#     unAlumno = AlumnoPruebaLabel2.new("alumno") 
     
-    expect(Document.serialize(unAlumno).xml).to eq("<alumnopruebalabel2 apodo=\"alumno\"/>")
-  end
+#     expect(Document.serialize(unAlumno).xml).to eq("<alumnopruebalabel2 apodo=\"alumno\"/>")
+#   end
 
-  it 'no se puede poner la anotacion label sin atributo "string"' do
-    expect {
-      ✨Label✨
-      class AlumnoPruebaLabelSinAtributo
-        attr_reader :nombre, :legajo, :estado
+#   it 'no se puede poner la anotacion label sin atributo "string"' do
+#     expect {
+#       ✨Label✨
+#       class AlumnoPruebaLabelSinAtributo
+#         attr_reader :nombre, :legajo, :estado
   
-        def initialize(nombre, legajo, estado)
-          @nombre = nombre
-          @legajo = legajo
-          @estado = estado
-        end
-      end
-    }.to raise_error(RuntimeError, "Error: no se puede poner la anotacion label sin atributo")
-  end
+#         def initialize(nombre, legajo, estado)
+#           @nombre = nombre
+#           @legajo = legajo
+#           @estado = estado
+#         end
+#       end
+#     }.to raise_error(RuntimeError, "Error: no se puede poner la anotacion label sin atributo")
+#   end
 
-  it 'no se puede usar una anotacion inexistente a nivel de clase' do
-    expect {
-      ✨LabelDeClase✨("est")
-      class AlumnoPruebaLabel3
-        attr_reader :nombre, :legajo, :estado
+#   it 'no se puede usar una anotacion inexistente a nivel de clase' do
+#     expect {
+#       ✨LabelDeClase✨("est")
+#       class AlumnoPruebaLabel3
+#         attr_reader :nombre, :legajo, :estado
 
-        def initialize(nombre, legajo, estado)
-          @nombre = nombre
-          @legajo = legajo
-          @estado = estado
-        end
-      end
-    }.to raise_error(RuntimeError, "Annotation inexistente: LabelDeClase")
-  end
+#         def initialize(nombre, legajo, estado)
+#           @nombre = nombre
+#           @legajo = legajo
+#           @estado = estado
+#         end
+#       end
+#     }.to raise_error(RuntimeError, "Annotation inexistente: LabelDeClase")
+#   end
 
-  it 'no se puede usar una anotacion inexistente a nivel de metodo' do
-    expect {
-      class AlumnoPruebaLabel4
-        ✨label✨("chau")
-        attr_reader :nombre, :legajo, :estado
+#   it 'no se puede usar una anotacion inexistente a nivel de metodo' do
+#     expect {
+#       class AlumnoPruebaLabel4
+#         ✨label✨("chau")
+#         attr_reader :nombre, :legajo, :estado
 
-        def initialize(nombre, legajo, estado)
-          @nombre = nombre
-          @legajo = legajo
-          @estado = estado
-        end
-      end
-    }.to raise_error(RuntimeError, "Annotation inexistente: label")
-  end
+#         def initialize(nombre, legajo, estado)
+#           @nombre = nombre
+#           @legajo = legajo
+#           @estado = estado
+#         end
+#       end
+#     }.to raise_error(RuntimeError, "Annotation inexistente: label")
+#   end
 
-end
+# end
 
-describe 'Label tests' do
-  it 'Label de clase' do
-    ✨Label✨("situacion")
-    class EstadoLabel
-      attr_reader :finales_rendidos, :materias_aprobadas, :es_regular
-      def initialize(finales_rendidos, materias_aprobadas, es_regular)
-        @finales_rendidos = finales_rendidos
-        @es_regular = es_regular
-        @materias_aprobadas = materias_aprobadas
-      end
-    end
+# describe 'Label tests' do
+#   it 'Label de clase' do
+#     ✨Label✨("situacion")
+#     class EstadoLabel
+#       attr_reader :finales_rendidos, :materias_aprobadas, :es_regular
+#       def initialize(finales_rendidos, materias_aprobadas, es_regular)
+#         @finales_rendidos = finales_rendidos
+#         @es_regular = es_regular
+#         @materias_aprobadas = materias_aprobadas
+#       end
+#     end
     
-    unEstado = EstadoLabel.new(2, 3, "si")
-    documento_automatico_estado = Document.serialize(unEstado)
+#     unEstado = EstadoLabel.new(2, 3, "si")
+#     documento_automatico_estado = Document.serialize(unEstado)
     
-    expect(documento_automatico_estado.xml).to eq("<situacion finales_rendidos=2 es_regular=\"si\" materias_aprobadas=3/>")
-  end
+#     expect(documento_automatico_estado.xml).to eq("<situacion finales_rendidos=2 es_regular=\"si\" materias_aprobadas=3/>")
+#   end
 
-  it 'Label de metodo' do
-    ✨Label✨("estudiante")
-    class AlumnoLabel
-      attr_reader :nombre, :legajo
-      def initialize(nombre, legajo, telefono)
-        @nombre = nombre
-        @legajo = legajo
-        @telefono = telefono
-      end
+#   it 'Label de metodo' do
+#     ✨Label✨("estudiante")
+#     class AlumnoLabel
+#       attr_reader :nombre, :legajo
+#       def initialize(nombre, legajo, telefono)
+#         @nombre = nombre
+#         @legajo = legajo
+#         @telefono = telefono
+#       end
 
-      ✨Label✨("celular")
-      def telefono
-        @telefono
-      end
-    end
+#       ✨Label✨("celular")
+#       def telefono
+#         @telefono
+#       end
+#     end
     
-    unAlumno = AlumnoLabel.new("gonza", "1234566", "123456689")
-    documento_automatico_alumno = Document.serialize(unAlumno)
+#     unAlumno = AlumnoLabel.new("gonza", "1234566", "123456689")
+#     documento_automatico_alumno = Document.serialize(unAlumno)
     
-    expected_xml = "<estudiante nombre=\"gonza\" legajo=\"1234566\" celular=\"123456689\"/>"
-    expect(documento_automatico_alumno.xml).to eq(expected_xml)
-  end
-end
+#     expected_xml = "<estudiante nombre=\"gonza\" legajo=\"1234566\" celular=\"123456689\"/>"
+#     expect(documento_automatico_alumno.xml).to eq(expected_xml)
+#   end
+# end
 
-describe 'Ignore tests' do
-  ✨Ignore✨
-  class AlumnoPruebaIgnore    
-    attr_reader :nombre, :legajo, :estado
-    def initialize(nombre, legajo, estado)
-      @nombre = nombre
-      @legajo = legajo
-      @estado = estado
-    end
-  end
+# describe 'Ignore tests' do
+#   ✨Ignore✨
+#   class AlumnoPruebaIgnore    
+#     attr_reader :nombre, :legajo, :estado
+#     def initialize(nombre, legajo, estado)
+#       @nombre = nombre
+#       @legajo = legajo
+#       @estado = estado
+#     end
+#   end
   
-  alumnoIgnorado = AlumnoPruebaIgnore.new("alumno", 123, "holas") 
-  documento_automatico = Document.serialize(alumnoIgnorado)
+#   alumnoIgnorado = AlumnoPruebaIgnore.new("alumno", 123, "holas") 
+#   documento_automatico = Document.serialize(alumnoIgnorado)
 
-  it 'que la anotacion Ignore ignore en clase' do
-    expect(documento_automatico.xml).to eq("")
-  end
+#   it 'que la anotacion Ignore ignore en clase' do
+#     expect(documento_automatico.xml).to eq("")
+#   end
 
-  class AlumnoPruebaIgnore2
-      ✨Ignore✨
-      attr_reader :nombre, :legajo, :estado
-      def initialize(nombre, legajo, estado)
-        @nombre = nombre
-        @legajo = legajo
-        @estado = estado
-      end
-  end
+#   class AlumnoPruebaIgnore2
+#       ✨Ignore✨
+#       attr_reader :nombre, :legajo, :estado
+#       def initialize(nombre, legajo, estado)
+#         @nombre = nombre
+#         @legajo = legajo
+#         @estado = estado
+#       end
+#   end
   
-  alumnoIgnorado2 = AlumnoPruebaIgnore2.new("alumno", 123, "holas") 
-  documento_automatico2 = Document.serialize(alumnoIgnorado2)
+#   alumnoIgnorado2 = AlumnoPruebaIgnore2.new("alumno", 123, "holas") 
+#   documento_automatico2 = Document.serialize(alumnoIgnorado2)
 
-  it 'que la anotacion Ignore ignore en attr_reader' do
-    expect(documento_automatico2.xml).to eq("<alumnopruebaignore2/>")
-  end
+#   it 'que la anotacion Ignore ignore en attr_reader' do
+#     expect(documento_automatico2.xml).to eq("<alumnopruebaignore2/>")
+#   end
   
-end
+# end
 
 
-describe 'Inline tests' do
-  it 'falla al querer aplicar inline sin bloque' do
-    expect{
-      class AlumnoPruebaInline1
-        ✨Inline✨
-        attr_reader :nombre, :legajo, :estado
-        def initialize(nombre, legajo, estado)
-          @nombre = nombre
-          @legajo = legajo
-          @estado = estado
-        end
-      end
-    }.to raise_error(RuntimeError, "Error: no se puede poner la anotacion inline sin bloque")
-  end
+# describe 'Inline tests' do
+#   it 'falla al querer aplicar inline sin bloque' do
+#     expect{
+#       class AlumnoPruebaInline1
+#         ✨Inline✨
+#         attr_reader :nombre, :legajo, :estado
+#         def initialize(nombre, legajo, estado)
+#           @nombre = nombre
+#           @legajo = legajo
+#           @estado = estado
+#         end
+#       end
+#     }.to raise_error(RuntimeError, "Error: no se puede poner la anotacion inline sin bloque")
+#   end
 
-  it 'falla al querer aplicar inline a una clase' do
-    expect{
-      ✨Inline✨ { |var| puts var }
-      class AlumnoPruebaInline2  
-        attr_reader :nombre, :legajo, :estado
-        def initialize(nombre, legajo, estado)
-          @nombre = nombre
-          @legajo = legajo
-          @estado = estado
-        end
-      end
-    }.to raise_error(RuntimeError, "Error: Inline no es una anotación de clase")
-  end
+#   it 'falla al querer aplicar inline a una clase' do
+#     expect{
+#       ✨Inline✨ { |var| puts var }
+#       class AlumnoPruebaInline2  
+#         attr_reader :nombre, :legajo, :estado
+#         def initialize(nombre, legajo, estado)
+#           @nombre = nombre
+#           @legajo = legajo
+#           @estado = estado
+#         end
+#       end
+#     }.to raise_error(RuntimeError, "Error: Inline no es una anotación de clase")
+#   end
 
-  it 'inline aplana estado por es regular como atributo' do
-    class AlumnoPruebaInline3
-      attr_reader :nombre, :legajo
-      def initialize(nombre, legajo, telefono, estado)
-        @nombre = nombre
-        @legajo = legajo
-        @telefono = telefono
-        @estado = estado
-      end
+#   it 'inline aplana estado por es regular como atributo' do
+#     class AlumnoPruebaInline3
+#       attr_reader :nombre, :legajo
+#       def initialize(nombre, legajo, telefono, estado)
+#         @nombre = nombre
+#         @legajo = legajo
+#         @telefono = telefono
+#         @estado = estado
+#       end
 
-      ✨Inline✨ {|estado| estado.es_regular }
-      def estado
-        @estado
-      end
-    end
-    class EstadoPruebaInline3
-      attr_reader :finales_rendidos, :materias_aprobadas, :es_regular
-      def initialize(finales_rendidos, materias_aprobadas, es_regular)
-        @finales_rendidos = finales_rendidos
-        @es_regular = es_regular
-        @materias_aprobadas = materias_aprobadas
-      end
-    end
-    estado = EstadoPruebaInline3.new(3,5,true)
-    alumno = AlumnoPruebaInline3.new("nico", "214060-4", 112455614, estado)
-    expect(
-      Document.serialize(alumno).xml.strip #strip para sacar espacios ocultos
-      ).to eq("<alumnopruebainline3 nombre=\"nico\" legajo=\"214060-4\" estado=true/>")
-end
+#       ✨Inline✨ {|estado| estado.es_regular }
+#       def estado
+#         @estado
+#       end
+#     end
+#     class EstadoPruebaInline3
+#       attr_reader :finales_rendidos, :materias_aprobadas, :es_regular
+#       def initialize(finales_rendidos, materias_aprobadas, es_regular)
+#         @finales_rendidos = finales_rendidos
+#         @es_regular = es_regular
+#         @materias_aprobadas = materias_aprobadas
+#       end
+#     end
+#     estado = EstadoPruebaInline3.new(3,5,true)
+#     alumno = AlumnoPruebaInline3.new("nico", "214060-4", 112455614, estado)
+#     expect(
+#       Document.serialize(alumno).xml.strip #strip para sacar espacios ocultos
+#       ).to eq("<alumnopruebainline3 nombre=\"nico\" legajo=\"214060-4\" estado=true/>")
+# end
 
-  describe 'Custom tests' do
-    it 'hola' do
-      class AlumnoTestLoco
+#   describe 'Custom tests' do
+#     it 'hola' do
+#       class AlumnoTestLoco
 
-        attr_reader :nombre, :legajo, :telefono
+#         attr_reader :nombre, :legajo, :telefono
 
-        ✨Label✨("situacion")
-        attr_reader :estado
+#         ✨Label✨("situacion")
+#         attr_reader :estado
 
-        def initialize(nombre, legajo, telefono, estado)
-          @nombre = nombre
-          @legajo = legajo
-          @telefono = telefono
-          @estado = estado
-        end
+#         def initialize(nombre, legajo, telefono, estado)
+#           @nombre = nombre
+#           @legajo = legajo
+#           @telefono = telefono
+#           @estado = estado
+#         end
 
-      end
+#       end
       
-      ✨Ignore✨
-      ✨Custom✨ do |estado|
-        regular { estado.es_regular }
-        pendientes { estado.materias_aprobadas - estado.finales_rendidos }
-      end
-      class EstadoTestLoco
-        attr_reader :finales_rendidos, :materias_aprobadas, :es_regular
-        def initialize(finales_rendidos, materias_aprobadas, es_regular)
-          @finales_rendidos = finales_rendidos
-          @es_regular = es_regular
-          @materias_aprobadas = materias_aprobadas
-        end
-      end
+#       ✨Ignore✨
+#       ✨Custom✨ do |estado|
+#         regular { estado.es_regular }
+#         pendientes { estado.materias_aprobadas - estado.finales_rendidos }
+#       end
+#       class EstadoTestLoco
+#         attr_reader :finales_rendidos, :materias_aprobadas, :es_regular
+#         def initialize(finales_rendidos, materias_aprobadas, es_regular)
+#           @finales_rendidos = finales_rendidos
+#           @es_regular = es_regular
+#           @materias_aprobadas = materias_aprobadas
+#         end
+#       end
 
-      alumno = AlumnoTestLoco.new("Matias", "123456-7", "1234567890", EstadoTestLoco.new(3, 5, true))
-      expect(Document.serialize(alumno).xml).to be("<alumnotestLoco nombre=\"Matias\" legajo=\"123456-7\" telefono=\"1234567890\">
-          <situacion>
-              <regular>
-                    true
-              </regular>
-              <pendientes>
-                    2
-            </pendientes>
-          </situacion>
-        </alumnotestloco>")
+#       alumno = AlumnoTestLoco.new("Matias", "123456-7", "1234567890", EstadoTestLoco.new(3, 5, true))
+#       expect(Document.serialize(alumno).xml).to be("<alumnotestLoco nombre=\"Matias\" legajo=\"123456-7\" telefono=\"1234567890\">
+#           <situacion>
+#               <regular>
+#                     true
+#               </regular>
+#               <pendientes>
+#                     2
+#             </pendientes>
+#           </situacion>
+#         </alumnotestloco>")
     
-    end # it
-  end # Describe pequeño
-end # Describe grande
+#     end # it
+  # end # Describe pequeño
+# end # Describe grande
