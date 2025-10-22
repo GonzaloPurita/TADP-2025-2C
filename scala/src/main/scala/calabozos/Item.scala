@@ -1,6 +1,6 @@
 package calabozos
 
-trait Item
+case class Item(nombre: String)
 
-object llave extends Item
-object ganzua extends Item
+object llave extends Item("llave")
+object ganzua extends Item("ganzua")
