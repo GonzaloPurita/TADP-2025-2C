@@ -11,10 +11,14 @@ case class Grupo(heroes: List[Heroe], cofreComun: List[Item]) {
 
   def contieneHechizo(hechizo: String): Boolean = unHeroeCumpleCon(_.hechizosDisponibles.contains(hechizo))
   
+  def subirNivel :Grupo = this.copy(heroes=heroes.map(_.subirDeNivel))
+  
+  def recibirDanio(danio: Int) : Grupo = 
+    this.copy(heroes=heroes.flatMap(_.recibirDanio(danio / heroes.length)))
+  
   private def unaHabilidadDeManosCumpleCon(f: Option[Int] => Boolean): Boolean =
-  unHeroeCumpleCon(h => f(h.habilidadManos))
+    unHeroeCumpleCon(h => f(h.habilidadManos))
 
-  private def unHeroeCumpleCon(f: Heroe => Boolean): Boolean =
-  heroes.exists(heroe => f(heroe))
+  private def unHeroeCumpleCon(f: Heroe => Boolean): Boolean = heroes.exists(heroe => f(heroe))
   
 }

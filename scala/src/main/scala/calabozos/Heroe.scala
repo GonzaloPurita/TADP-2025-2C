@@ -9,8 +9,12 @@ case class Heroe(caracteristicas: Caracteristicas,
   def subirDeNivel: Heroe = copy(caracteristicas =
   caracteristicas.copy(nivel = caracteristicas.nivel + 1))
 
-  def recibirDanio(danio: Int): Heroe = copy(salud = (salud - danio).max(0))
-  def estaVivo: Boolean = salud > 0
+  def recibirDanio(danio: Int): Option[Heroe] =  
+    if(sobrevivireA(danio)) Option.apply(copy(salud = salud - danio)) else None
+  
+  private def sobrevivireA(danio: Int): Boolean = salud - danio > 0
+  
+  def leAgrada(unGrupo: Grupo): Boolean = false
 }
 
 case class Caracteristicas(fuerza: Int, velocidad: Int, nivel: Int)
