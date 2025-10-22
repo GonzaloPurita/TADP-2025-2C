@@ -1,7 +1,7 @@
 package calabozos
 
 case class Heroe(caracteristicas: Caracteristicas,
-            salud: Int, trabajo: Trabajo) {
+            salud: Int, trabajo: Trabajo, criterioAgrado: CriterioAgrado) {
   def fuerzaReal: Int = trabajo.fuerzaReal(caracteristicas)
   def habilidadManos: Option[Int] = trabajo.habilidadManos(caracteristicas)
   def hechizosDisponibles: Set[String] = trabajo.hechizosDisponibles(caracteristicas)
@@ -14,7 +14,7 @@ case class Heroe(caracteristicas: Caracteristicas,
   
   private def sobrevivireA(danio: Int): Boolean = salud - danio > 0
   
-  def leAgrada(unGrupo: Grupo): Boolean = false
+  def leAgrada(unGrupo: Grupo): Boolean = criterioAgrado.leAgrada(unGrupo)
 }
 
 case class Caracteristicas(fuerza: Int, velocidad: Int, nivel: Int)
@@ -40,3 +40,26 @@ case class Mago(hechizos: Map[Int, String]) extends Trabajo {
     hechizos.collect { case (lvl, h) if c.nivel >= lvl => h }.toSet
 }
 
+
+trait CriterioAgrado {
+  def leAgrada(grupo: Grupo): Boolean
+}
+
+case object Introvertido extends CriterioAgrado {
+  override def leAgrada(grupo: Grupo): Boolean =
+    grupo.heroes.length <= 3
+}
+
+case object Bigote extends CriterioAgrado {
+  override def leAgrada(grupo: Grupo): Boolean =
+    ! grupo.heroes.map(_.trabajo).exists(_.isInstanceOf[Ladron])
+}
+
+case class Interesado(item: Item) extends CriterioAgrado {
+  override def leAgrada(grupo: Grupo): Boolean =
+    grupo.cofreComun.contains(item)
+}
+
+case object Loquito extends CriterioAgrado {
+  override def leAgrada(grupo: Grupo): Boolean = false
+}
