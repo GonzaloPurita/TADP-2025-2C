@@ -6,6 +6,8 @@ case class Puerta(habitacion: Habitacion, dificutades: List[Dificutad]) {
       dificutades.forall(_.puedenSuperar(grupo))
 }
 
+object salida extends Puerta(null, List.empty)
+
 trait Dificutad {
   def puedenSuperar(grupo: Grupo): Boolean
 }

@@ -1,13 +1,6 @@
 package calabozos
 
-case class Habitacion(situacion: Situacion, puertas: List[Puerta]) {
-  def enfrentar(grupo: Grupo): Grupo = {
-    situacion.enfrentar(grupo) match {
-      case g if g.heroes.isEmpty => throw new GrupoMuertoException(this)
-      case g => g
-    }
-  }
-}
+case class Habitacion(situacion: Situacion, puertas: List[Puerta])
 
 
 trait Situacion {
@@ -50,7 +43,7 @@ case class Encuentro(heroe: Heroe) extends Situacion {
   }
 
   private def seAgradan(grupo: Grupo): Boolean = {
-    grupo.lider().forall(_.leAgrada(grupo.copy(heroes = grupo.heroes :+ heroe)))
+    grupo.lider().leAgrada(grupo.copy(heroes = grupo.heroes :+ heroe))
       &&
       heroe.leAgrada(grupo)
   }

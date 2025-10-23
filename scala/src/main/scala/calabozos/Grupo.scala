@@ -4,9 +4,10 @@ import scala.math.Ordered.orderingToOrdered
 import scala.util.Try
 
 case class Grupo(heroes: List[Heroe], cofreComun: List[Item],
-                 puertasRecorridas: List[Puerta], puertasNoRecorridas: List[Puerta]) {
+                 puertasRecorridas: List[Puerta], puertasPendientes: List[Puerta]) {
+  require(heroes.nonEmpty, "El grupo esta muerto!")
 
-  def lider(): Option[Heroe] = heroes.headOption
+  def lider(): Heroe = heroes.head
 
   def recibirDanio(danio: Int): Grupo =
     this.copy(heroes = heroes.flatMap(_.recibirDanio(danio)))
@@ -26,63 +27,46 @@ case class Grupo(heroes: List[Heroe], cofreComun: List[Item],
   def subirNivel(): Grupo =
     copy(heroes = heroes.map(_.subirNivel(1)))
 
-  def recorrerCalabozo(calabozo: Calabozo): Try[Grupo] =
-    abrirPuerta(calabozo.puertaPrincipal)
+  def agregarPuertaPendiente(puerta: Puerta): Grupo =
+    copy(puertasPendientes=puertasPendientes:+puerta)
 
-  private def abrirPuerta(puerta: Puerta): Try[Grupo] = {
-    if (puerta.puedeSerAbiertaPor(this)) {
-      agregarPuertaRecorrida(puerta)
-        .recorrerHabitacion(puerta.habitacion)
-    } else throw ElGrupoNoPuedeAbrirLaPuerta
-  }
+  def agregarPuertaRecorrida(puerta: Puerta): Grupo =
+    copy(puertasPendientes=puertasPendientes.filterNot(_.eq(puerta)),
+      puertasRecorridas=puertasRecorridas:+puerta)
 
-  private def agregarPuertaRecorrida(puerta: Puerta): Grupo =
-    copy(puertasRecorridas = puertasRecorridas :+ puerta,
-      puertasNoRecorridas = puertasNoRecorridas.filterNot(_.equals(puerta)))
-      
-  private def agregarPuertasNoRecorridas(puertas: List[Puerta]): Grupo = {
-    copy(puertasNoRecorridas = puertasNoRecorridas.appendedAll(puertas))
-  }
+  def agregarPuertasRecorridas(puertas: List[Puerta]): Grupo =
+    puertas.foldLeft(this) ((grupo, puerta) => grupo.agregarPuertaRecorrida(puerta))
 
-  private def recorrerHabitacion(habitacion: Habitacion): Try[Grupo] = {
-    val nuevoGrupo = habitacion.situacion.enfrentar(this)
-      .agregarPuertasNoRecorridas(habitacion.puertas)
-    
-    nuevoGrupo.abrirPuerta(nuevoGrupo.decidirPuerta())
-  }
-  
-  private def decidirPuerta(habitacion: Habitacion): Puerta = {
-     lider().get.criterioDecision match {
-       case heroico => puertasNoRecorridas.head
-       case ordenado => puertasNoRecorridas.diff(habitacion.puertas).head
-       case vidente =>
-         puertasNoRecorridas
+
+  def decidirPuerta(): Puerta = {
+     lider().criterioDecision match {
+       case heroico => puertasPendientes.head
+       case ordenado => puertasPendientes.find(_.puedeSerAbiertaPor(this))
+                            .getOrElse(puertasPendientes.head)
+       case vidente => puertasPendientes
            .flatMap { p =>
-             Try(soloSiguientePuerta(p)).toOption.map(grupo => (p, grupo))
+             Try(soloSiguientePuerta(p)).toOption.map(grupo => (p, grupo, this.heroes.length))
            }
-           .maxBy { case (_, grupo) =>
-             grupo.cantidadVivos() * 10 - grupo.cantidadMuertos() * 5 + grupo.cantidadItems() + grupo.nivelMasAlto
-           }
-           ._1
+           .maxBy { (_, grupo, vivosAlInicio) =>
+             val vivosActual = grupo.heroes.length
+             vivosActual * 10 - (vivosAlInicio-vivosActual) * 5
+               + grupo.cofreComun.length + grupo.heroes.map(_.caracteristicas.nivel).max
+           }._1
      }
-
   }
-
-  // cantidad de héroes vivos * 10 - cantidad de héroes muertos * 5 + cantidad de objetos en el cofre + el nivel más alto del grupo
-  
   
   private def soloSiguientePuerta(puerta: Puerta): Grupo = {
     if (puerta.puedeSerAbiertaPor(this)) {
-      puerta.habitacion.situacion.enfrentar(agregarPuertaRecorrida(puerta))
-    } else throw ElGrupoNoPuedeAbrirLaPuerta
+      puerta.habitacion.situacion.enfrentar(this)
+    } else throw new ElGrupoNoPuedeAbrirLaPuerta(puerta)
   }
+  
 }
 
 
 class GrupoMuertoException(habitacion: Habitacion)
     extends RuntimeException("El grupo murio en la habitacion: " + habitacion)
 
-object ElGrupoNoPuedeAbrirLaPuerta extends RuntimeException
 
 trait Item
 case object llave extends Item
