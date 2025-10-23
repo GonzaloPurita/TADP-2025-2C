@@ -1,10 +1,13 @@
 package calabozos
 
-import scala.math.Ordered.orderingToOrdered
 import scala.util.Try
 
-case class Grupo(heroes: List[Heroe], cofreComun: List[Item],
-                 puertasRecorridas: List[Puerta], puertasPendientes: List[Puerta]) {
+case class Grupo(
+    heroes: List[Heroe],
+    cofreComun: List[Item],
+    puertasRecorridas: List[Puerta],
+    puertasPendientes: List[Puerta]
+  ) {
   require(heroes.nonEmpty, "El grupo esta muerto!")
 
   def lider(): Heroe = heroes.head

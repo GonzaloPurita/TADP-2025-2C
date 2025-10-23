@@ -1,7 +1,22 @@
 package calabozos
 
-case class Heroe(caracteristicas: Caracteristicas, salud: Int,
-                 trabajo: Trabajo, criterioAgrado: CriterioAgrado, criterioDecision: CriterioDecision) {
+// ------------------------------------------- CARACTERÍSTICAS -------------------------------------------
+
+case class Caracteristicas(
+    fuerza: Int,
+    velocidad: Int,
+    nivel: Int
+)
+
+// ------------------------------------------- HEROE -------------------------------------------
+
+case class Heroe(
+    caracteristicas: Caracteristicas,
+    salud: Int,
+    trabajo: Trabajo,
+    criterioAgrado: CriterioAgrado,
+    criterioDecision: CriterioDecision
+) {
   def estaMuerto(): Boolean = salud <= 0
 
   def fuerza(): Int = trabajo.fuerza(caracteristicas)
@@ -13,7 +28,6 @@ case class Heroe(caracteristicas: Caracteristicas, salud: Int,
 
   def leAgrada(grupo: Grupo): Boolean = criterioAgrado.leAgrada(grupo)
 
-
   def recibirDanio(danio: Int): Option[Heroe] =
     if(sobreviveA(danio)) Option.apply(copy(salud= salud - danio)) else None
 
@@ -23,10 +37,7 @@ case class Heroe(caracteristicas: Caracteristicas, salud: Int,
     copy(caracteristicas = caracteristicas.copy(nivel = caracteristicas.nivel + cant))
 }
 
-
-case class Caracteristicas(fuerza: Int, velocidad: Int, nivel:Int)
-
-
+// ------------------------------------------- TRABAJOS -------------------------------------------
 
 trait Trabajo {
   def fuerza(caracteristicas: Caracteristicas): Int = caracteristicas.fuerza
@@ -49,8 +60,12 @@ case class Mago(hechizos: Map[Int, Hechizo]) extends Trabajo {
     hechizos.collect { case (lvl, h) if c.nivel >= lvl => h }.toSet
 }
 
+// ------------------------------------------- HECHIZOS -------------------------------------------
+
 trait Hechizo
 case object vislumbrar extends Hechizo
+
+// ------------------------------------------- CRITERIOS AGRADO -------------------------------------------
 
 
 trait CriterioAgrado {
@@ -74,6 +89,8 @@ case class Interesado(item: Item) extends CriterioAgrado {
 case object Loquito extends CriterioAgrado {
   override def leAgrada(grupo: Grupo): Boolean = false
 }
+
+// ------------------------------------------- CRITERIOS DE DECISION -------------------------------------------
 
 trait CriterioDecision
 case object heroico extends CriterioDecision
