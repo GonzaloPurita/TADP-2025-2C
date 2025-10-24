@@ -48,5 +48,40 @@ class PuertasTest extends AnyFreeSpec {
       val puerta = Puerta(null, List(PuertaCerrada, PuertaEscondida))
       puerta.puedeSerAbiertaPor(grupoConLadron) shouldBe true
     }
+
+    //ELIGIENDO LA SIGUIENTE PUERTA TEST:
+    "Los heroicos abren la primera puerte" in {
+      val puerta1 = Puerta(null,List(PuertaCerrada))
+      val puerta2 = Puerta(null, List(PuertaCerrada))
+      val heroeHeroico = Heroe(Caracteristicas(10, 10, 0), 100, Guerrero, Introvertido, heroico)
+      val grupoConHeroico = Grupo(List(heroeHeroico), List.empty, List.empty,List(puerta1,puerta2))
+
+      val puertaASerAbierta = grupoConHeroico.decidirPuerta()
+
+      puertaASerAbierta == puerta1
+    }
+
+    "Los ordenados priorizan puertas anteriores" in {
+      val puerta1 = Puerta(null, List(PuertaCerrada))
+      val puerta2 = Puerta(null, List(PuertaCerrada))
+      val heroeOrdenado = Heroe(Caracteristicas(10, 10, 0), 100, Guerrero, Introvertido, ordenado)
+      val grupoConOrdenado = Grupo(List(heroeOrdenado), List.empty, List.empty, List(puerta1, puerta2))
+
+      val puertaASerAbierta = grupoConOrdenado.decidirPuerta()
+
+      puertaASerAbierta shouldBe puerta1
+    }
+
+    "los videntes prefieren puertas de mejor resultado" in {
+      val puertaTesoro = Puerta(null , List(PuertaCerrada))
+      val puertaDardos = Puerta( null, List(PuertaCerrada))
+
+      val heroe1 = Heroe(Caracteristicas(8, 12, 2), 80, Ladron(5), Introvertido, vidente)
+      val grupo = Grupo(List(heroe1), List.empty, List.empty, List(puertaDardos, puertaTesoro))
+
+      val puertaASerAbierta = grupo.decidirPuerta()
+
+      puertaASerAbierta shouldBe puertaTesoro
+    }
   }
 }
