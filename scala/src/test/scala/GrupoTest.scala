@@ -57,5 +57,9 @@ class GrupoTest extends AnyFreeSpec {
 
       liderDespuesDanio shouldBe heroe2.copy(salud = heroe2.salud - danio)
     }
+    
+    "al morir todos los heroes de un grupo falla" in {
+      true shouldBe false
+    }
   }
 }

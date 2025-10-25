@@ -1,5 +1,7 @@
 package calabozos
 
+import scala.util.Try
+
 // ------------------------------------------- CARACTERÍSTICAS -------------------------------------------
 
 case class Caracteristicas(
@@ -17,8 +19,9 @@ case class Heroe(
     criterioAgrado: CriterioAgrado,
     criterioDecision: CriterioDecision
 ) {
-  def estaMuerto(): Boolean = salud <= 0
-
+  require(salud > 0, "murio")
+  // def estaMuerto(): Boolean = salud <= 0 no contemplamos heroes muertos
+  
   def fuerza(): Int = trabajo.fuerza(caracteristicas)
 
   def habilidadManos(): Option[Int] =
@@ -30,6 +33,9 @@ case class Heroe(
 
   def recibirDanio(danio: Int): Option[Heroe] =
     if(sobreviveA(danio)) Option.apply(copy(salud= salud - danio)) else None
+  // cambiar x esto
+  def recibirDanio2(danio: Int): Try[Heroe] =
+    Try.apply(copy(salud= salud - danio))
 
   def sobreviveA(danio: Int): Boolean = salud - danio > 0
   
@@ -85,6 +91,8 @@ case object Bigote extends CriterioAgrado {
 case class Interesado(item: Item) extends CriterioAgrado {
   override def leAgrada(grupo: Grupo): Boolean = grupo.tieneItem(item)
 }
+// posibilidad cambiar por funciones
+def interesado(item:Item) (grupo:Grupo) :Boolean = grupo.tieneItem(item)
 
 case object Loquito extends CriterioAgrado {
   override def leAgrada(grupo: Grupo): Boolean = false
@@ -96,6 +104,3 @@ trait CriterioDecision
 case object heroico extends CriterioDecision
 case object ordenado extends CriterioDecision
 case object vidente extends CriterioDecision
-
-
-

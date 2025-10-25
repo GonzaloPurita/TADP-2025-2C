@@ -37,10 +37,11 @@ case class Grupo(
     copy(puertasPendientes=puertasPendientes.filterNot(_.eq(puerta)),
       puertasRecorridas=puertasRecorridas:+puerta)
 
-  def agregarPuertasRecorridas(puertas: List[Puerta]): Grupo =
-    puertas.foldLeft(this) ((grupo, puerta) => grupo.agregarPuertaRecorrida(puerta))
+  def agregarPuertasPendientes(puertas: List[Puerta]): Grupo =
+    puertas.foldLeft(this) ((grupo, puerta) => grupo.agregarPuertaPendiente(puerta))
 
-
+  // analizar cambiar por polimorfismo delegando en criterioDecision
+  // contemplar que puede no haber puertasPendientes => devolver Option
   def decidirPuerta(): Puerta = {
      lider().criterioDecision match {
        case heroico => puertasPendientes.head

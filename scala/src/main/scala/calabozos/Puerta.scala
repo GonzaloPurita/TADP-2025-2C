@@ -1,5 +1,5 @@
 package calabozos
-
+// poner punto de entrada en el grupo
 case class Puerta(habitacion: Habitacion, dificutades: List[Dificutad]) {
   def puedeSerAbiertaPor(grupo: Grupo): Boolean =
     grupo.tieneLadronDeHabilidad(20) ||
@@ -12,6 +12,7 @@ trait Dificutad {
   def puedenSuperar(grupo: Grupo): Boolean
 }
 
+// cambiar por EstaCerrada(?
 case object PuertaCerrada extends Dificutad {
   override def puedenSuperar(grupo: Grupo): Boolean =
     grupo.tieneItem(llave) ||

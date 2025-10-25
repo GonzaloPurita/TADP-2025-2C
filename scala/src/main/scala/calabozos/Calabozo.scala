@@ -7,6 +7,7 @@ case class Calabozo(puertaPrincipal: Puerta)
 class ElGrupoNoPuedeAbrirLaPuerta(puerta: Puerta) 
   extends RuntimeException("El grupo no pudo habrir la puerta: " + puerta)
 
+// en calabozo
 def recorrerCalabozo(grupo: Grupo, calabozo: Calabozo): Try[Grupo] = {
   Try.apply(
     recorrerPuerta(grupo.agregarPuertaPendiente(calabozo.puertaPrincipal), 
@@ -14,6 +15,7 @@ def recorrerCalabozo(grupo: Grupo, calabozo: Calabozo): Try[Grupo] = {
   )
 }
 
+// abrirPuerta en puerta
 def recorrerPuerta(grupo: Grupo, puerta: Puerta): Grupo = {
   puerta match {
     case salida => grupo
@@ -23,8 +25,9 @@ def recorrerPuerta(grupo: Grupo, puerta: Puerta): Grupo = {
   }
 }
 
+// en habitacion
 def recorrerHabitacion(grupo: Grupo, habitacion: Habitacion): Grupo = {
   val grupoNuevo = habitacion.situacion.
-    enfrentar(grupo).agregarPuertasRecorridas(habitacion.puertas)
+    enfrentar(grupo).agregarPuertasPendientes(habitacion.puertas)
   recorrerPuerta(grupoNuevo, grupoNuevo.decidirPuerta())
 }
