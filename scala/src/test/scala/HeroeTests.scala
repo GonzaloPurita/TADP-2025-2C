@@ -28,17 +28,19 @@ class HeroeTests extends AnyFreeSpec {
       val heroe = Heroe(Caracteristicas(10, 10, 0), 100, Guerrero, Introvertido, heroico)
       val danioMortal = 110
       val heroePresente = heroe.recibirDanio(danioMortal)
-      heroePresente.isDefined shouldBe false
+      heroePresente.isSuccess shouldBe false
     }
 
     "estaMuerto devuelve true cuando la salud es 0" in {
-      val heroe = Heroe(Caracteristicas(5, 5, 1), 0, Guerrero, Introvertido, heroico)
-      heroe.estaMuerto() shouldBe true
+      assertThrows[IllegalArgumentException] {
+        Heroe(Caracteristicas(5, 5, 1), 0, Guerrero, Introvertido, heroico)
+      }
     }
 
     "estaMuerto devuelve true cuando la salud es menor a 0" in {
-      val heroe = Heroe(Caracteristicas(5, 5, 1), -1, Guerrero, Introvertido, heroico)
-      heroe.estaMuerto() shouldBe true
+      assertThrows[IllegalArgumentException]{
+        Heroe(Caracteristicas(5, 5, 1), -1, Guerrero, Introvertido, heroico)
+      }
     }
   }
 
@@ -75,37 +77,37 @@ class HeroeTests extends AnyFreeSpec {
       val grupoPequeño = Grupo(
         List.fill(3)(Heroe(Caracteristicas(1, 1, 1), 10, Guerrero, Introvertido, heroico)),
         List.empty, List.empty, List.empty)
-      Introvertido.leAgrada(grupoPequeño) shouldBe true
+      Introvertido(grupoPequeño) shouldBe true
 
       val grupoGrande = Grupo(
         List.fill(4)(Heroe(Caracteristicas(1, 1, 1), 10, Guerrero, Introvertido, heroico)),
         List.empty, List.empty, List.empty)
-      Introvertido.leAgrada(grupoGrande) shouldBe false
+      Introvertido(grupoGrande) shouldBe false
     }
 
     "Bigote no se agrada si hay un Ladrón en el grupo" in {
       val grupoSinLadron = Grupo(
         List(Heroe(Caracteristicas(1, 1, 1), 10, Guerrero, Introvertido, heroico)),
         List.empty, List.empty, List.empty)
-      Bigote.leAgrada(grupoSinLadron) shouldBe true
+      Bigote(grupoSinLadron) shouldBe true
 
       val grupoConLadron = Grupo(
         List(Heroe(Caracteristicas(1, 1, 1), 10, Ladron(5), Introvertido, heroico)),
         List.empty, List.empty, List.empty)
-      Bigote.leAgrada(grupoConLadron) shouldBe false
+      Bigote(grupoConLadron) shouldBe false
     }
 
     "Interesado se agrada si el item está en el cofre común" in {
       val grupoConItem = Grupo(List(Heroe(Caracteristicas(1, 1, 1), 10, Ladron(5), Introvertido, heroico)), List(llave), List.empty, List.empty)
       val grupoSinItem = Grupo(List(Heroe(Caracteristicas(1, 1, 1), 10, Ladron(5), Introvertido, heroico)), List(ganzuas), List.empty, List.empty)
 
-      Interesado(llave).leAgrada(grupoConItem) shouldBe true
-      Interesado(llave).leAgrada(grupoSinItem) shouldBe false
+      Interesado(llave)(grupoConItem) shouldBe true
+      Interesado(llave)(grupoSinItem) shouldBe false
     }
 
     "Loquito nunca se agrada" in {
-      val grupo = Grupo(Nil, List.empty, List.empty, List.empty)
-      Loquito.leAgrada(grupo) shouldBe false
+      val grupo = Grupo(List(Heroe(Caracteristicas(1, 1, 1), 10, Ladron(5), Introvertido, heroico)), List(llave), List.empty, List.empty)
+      Loquito(grupo) shouldBe false
     }
   }
 }
