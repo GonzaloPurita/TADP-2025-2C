@@ -37,6 +37,20 @@ def elMejorGrupo(grupos: List[Grupo], calabozo: Calabozo): Grupo = {
   grupos.maxBy(g => puntajeDeGrupo(g, recorrerCalabozo(g, calabozo)))
 }
 
+def nivelesASubirParaSuperar(grupo: Grupo, calabozo: Calabozo): Option[Int] = {
+  def f: (Grupo, Calabozo, Int) => Option[Int] = (grupo, calabozo, nivelesSubidos) => {
+    recorrerCalabozo(grupo, calabozo) match {
+      case _ if nivelesSubidos > 20 => None
+      case Success(_) => Some(nivelesSubidos)
+      case Failure(_) => f(grupo.subirNivel(), calabozo, nivelesSubidos + 1)
+    }
+  }
+  
+  f(grupo, calabozo, 0)
+}
+
+
+
 // abrirPuerta en puerta
 
 
