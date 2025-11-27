@@ -6,13 +6,15 @@ case class Habitacion(situacion: Situacion, puertas: List[Puerta])
 
 def recorrerHabitacion(grupo: Grupo, habitacion: Habitacion): Grupo = {
   habitacion.situacion(grupo) match {
+    // Manejar de forma monádica, no pattern matching
     case Success(grupoActualizado) =>
       val grupoConPuertas = grupoActualizado.agregarPuertasPendientes(habitacion.puertas)
       val puertaElegida = grupoConPuertas.decidirPuerta()
       puertaElegida.abrir(grupoConPuertas)
+      // No printear, mapear el try a otro estado o bien manejar el Failure más arriba. No perder información.
     case Failure(error) =>
       println(s"El grupo no sobrevivió a la habitación: $error")
-      grupo 
+      grupo
   }
 }
 

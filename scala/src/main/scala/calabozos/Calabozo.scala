@@ -22,6 +22,7 @@ def recorrerCalabozo(grupo: Grupo, calabozo: Calabozo): Try[Grupo] =
 
 def puntajeDeGrupo(grupoAntes: Grupo, grupoDesp: Try[Grupo]): Int = {
   grupoDesp match {
+    // Manejar de forma monádica
     case Success(gDesp) =>
       grupoAntes.heroes.length * 10 -
         (grupoAntes.heroes.length - gDesp.heroes.length) * 5 +

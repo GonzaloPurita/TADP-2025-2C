@@ -22,12 +22,15 @@ case class Heroe(
   require(salud > 0, "murio")
   // Esto permite manejar la instanciación de un héroe muerto con un error
 
+  // No tiene sentido que TODOS los heroes conozcan los métodos de todos los trabajos
   def fuerza(): Int =
     trabajo match {
       case trabajo: TieneFuerzaParticular => trabajo.fuerza(caracteristicas)
       case _ => caracteristicas.fuerza
     }
-
+  
+  // Fuera del contexto de saber si ya es un ladrón no tiene mucho sentido -> Podríamos sacarlo de héroe y usarlo donde se necesite
+  // Investigar definir un objeto que tenga su propia lógica de matcheo (unapply)
   def habilidadManos(): Option[Int] =
     trabajo match {
       case trabajo: TieneHabilidadManos => trabajo.habilidadManos(caracteristicas)

@@ -5,7 +5,8 @@ case class Puerta(habitacion: Habitacion, dificultades: List[Dificultad]) {
     tieneLadronDeHabilidad(20)(grupo) ||
       dificultades.forall(d => d(grupo))
   }
-  
+    // Deberia devolver try de grupo. Al trabajar de forma inmutable el resultado debería contener la informacion de si fue exitoso o no
+    // No cortar el flujo de ejecución
     def abrir(grupo: Grupo): Grupo = {
       this match {
         case salida => grupo
@@ -18,6 +19,7 @@ case class Puerta(habitacion: Habitacion, dificultades: List[Dificultad]) {
 
 object salida extends Puerta(null, List.empty)
 
+// Evaluar Orden superior -> Funcion que recibe otra funcion (la que matchea)
 type Dificultad = Grupo => Boolean
 
 val EstaCerrada: Dificultad = grupo =>
