@@ -20,12 +20,6 @@ case class Grupo(
 
   def tieneItem(item: Item): Boolean = cofreComun.contains(item)
 
-//  def tieneLadronDeHabilidad(nivel: Int): Boolean =
-//    heroes.exists(_.habilidadManos().exists(_ >= nivel))
-//
-//  def tieneMagoCon(hechizo: Hechizo): Boolean =
-//    heroes.exists(_.hechizos().contains(hechizo))
-
   def agregarItem(item: Item): Grupo =
     copy(cofreComun = cofreComun.appended(item))
 
@@ -43,13 +37,14 @@ case class Grupo(
     puertas.foldLeft(this)((grupo, puerta) => grupo.agregarPuertaPendiente(puerta))
 
   // analizar cambiar por polimorfismo delegando en criterioDecision
-  // contemplar que puede no haber puertasPendientes => devolver Option
-  def decidirPuerta(): Puerta = {
+  def decidirPuerta(): Option[Puerta] = {
+    if (puertasPendientes.isEmpty)
+      return None
     lider().criterioDecision match {
-      case heroico => puertasPendientes.head
-      case ordenado => puertasPendientes.find(_.puedeSerAbiertaPor(this))
-        .getOrElse(puertasPendientes.head)
-      case vidente => puertasPendientes
+      case heroico => Some(puertasPendientes.head)
+      case ordenado => Some(puertasPendientes.find(_.puedeSerAbiertaPor(this))
+        .getOrElse(puertasPendientes.head))
+      case vidente => Some(puertasPendientes
         .flatMap { p =>
           Try(soloSiguientePuerta(p)).toOption.map(grupo => (p, grupo, this.heroes.length))
         }
@@ -57,7 +52,7 @@ case class Grupo(
           val vivosActual = grupo.heroes.length
           vivosActual * 10 - (vivosAlInicio - vivosActual) * 5
             + grupo.cofreComun.length + grupo.heroes.map(_.caracteristicas.nivel).max
-        }._1
+        }._1)
     }
   }
 

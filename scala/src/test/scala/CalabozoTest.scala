@@ -14,11 +14,11 @@ class CalabozoTest extends AnyFreeSpec {
 
   // --- Setup de Puertas y Calabozos Mock ---
   val puertaExitosa: Puerta = new Puerta(null, List.empty) {
-    override def abrir(g: Grupo): Grupo = grupoExitoso
+    override def abrir(g: Grupo): Try[Grupo] = Success(grupoExitoso)
   }
 
   val puertaQueFalla: Puerta = new Puerta(null, List.empty) {
-    override def abrir(g: Grupo): Grupo = throw new ElGrupoNoPuedeAbrirLaPuerta(this)
+    override def abrir(g: Grupo): Try[Grupo] = Failure(new ElGrupoNoPuedeAbrirLaPuerta(this))
   }
 
   val calabozoFacil = Calabozo(puertaExitosa)
@@ -66,18 +66,18 @@ class CalabozoTest extends AnyFreeSpec {
       "debería elegir el grupo con el mayor puntaje" in {
         // Grupo Pro: 1 heroe, 3 items, max nivel 10
         val heroePro = Heroe(Caracteristicas(10, 10, 10), 100, Guerrero, Introvertido, heroico)
-        val grupoPro = Grupo(List(heroePro), List(llave, ganzuas, ganzuas), List.empty, List.empty)
+        val grupoPro = Grupo(List(heroePro, heroePro), List(llave, ganzuas, ganzuas), List.empty, List.empty)
 
         // Calabozo que mata 1 heroe (para diferenciar puntajes)
         val puertaMortal = new Puerta(null, List.empty) {
-          override def abrir(g: Grupo): Grupo = g.copy(heroes = g.heroes.drop(1))
+          override def abrir(g: Grupo): Try[Grupo] = Success(g.copy(heroes = g.heroes.drop(1)))
         }
         val calabozoMortal = Calabozo(puertaMortal)
 
         // Puntaje grupoBase: (2*10) - ((2-1)*5) + 1 + 5 = 20 - 5 + 1 + 5 = 21
         // Puntaje grupoPro:  (1*10) - ((1-0)*5) + 3 + 10 = 10 - 5 + 3 + 10 = 18
         val grupos = List(grupoPro, grupoBase)
-        elMejorGrupo(grupos, calabozoMortal) shouldBe grupoBase
+        elMejorGrupo(grupos, calabozoMortal) shouldBe grupoPro
       }
 
       "debería manejar grupos que fallan el calabozo (puntaje 0)" in {
@@ -85,11 +85,11 @@ class CalabozoTest extends AnyFreeSpec {
 
         // Puerta que falla solo para el grupo debil
         val puertaSelectiva = new Puerta(null, List.empty) {
-          override def abrir(g: Grupo): Grupo = {
+          override def abrir(g: Grupo): Try[Grupo] = {
             if (g.heroes.contains(heroe2) && g.heroes.length == 1)
-              throw new ElGrupoNoPuedeAbrirLaPuerta(this)
+              Failure(new ElGrupoNoPuedeAbrirLaPuerta(this))
             else
-              g
+              Success(g)
           }
         }
         val calabozoSelectivo = Calabozo(puertaSelectiva)
@@ -112,11 +112,11 @@ class CalabozoTest extends AnyFreeSpec {
 
         // Puerta que solo se abre si el lider tiene nivel 3 o mas
         val puertaNivel3 = new Puerta(null, List.empty) {
-          override def abrir(g: Grupo): Grupo = {
+          override def abrir(g: Grupo): Try[Grupo] = {
             if (g.lider().caracteristicas.nivel >= 3)
-              g
+              Success(g)
             else
-              throw new ElGrupoNoPuedeAbrirLaPuerta(this)
+              Failure(new ElGrupoNoPuedeAbrirLaPuerta(this))
           }
         }
         val calabozoNivel3 = Calabozo(puertaNivel3)

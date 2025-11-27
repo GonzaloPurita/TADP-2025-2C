@@ -66,7 +66,7 @@ class PuertasTest extends AnyFreeSpec {
       val heroeOrdenado = Heroe(Caracteristicas(10, 10, 0), 100, Guerrero, Introvertido, ordenado)
       val grupoConOrdenado = Grupo(List(heroeOrdenado), List.empty, List.empty, List(puerta1, puerta2))
 
-      val puertaASerAbierta = grupoConOrdenado.decidirPuerta()
+      val puertaASerAbierta = grupoConOrdenado.decidirPuerta().get
 
       puertaASerAbierta shouldBe puerta1
     }
@@ -78,7 +78,7 @@ class PuertasTest extends AnyFreeSpec {
       val heroe1 = Heroe(Caracteristicas(8, 12, 2), 80, Ladron(5), Introvertido, vidente)
       val grupo = Grupo(List(heroe1), List.empty, List.empty, List(puertaDardos, puertaTesoro))
 
-      val puertaASerAbierta = grupo.decidirPuerta()
+      val puertaASerAbierta = grupo.decidirPuerta().get
 
       puertaASerAbierta shouldBe puertaTesoro
     }
