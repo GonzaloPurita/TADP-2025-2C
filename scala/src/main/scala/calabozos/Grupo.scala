@@ -36,7 +36,6 @@ case class Grupo(
   def agregarPuertasPendientes(puertas: List[Puerta]): Grupo =
     puertas.foldLeft(this)((grupo, puerta) => grupo.agregarPuertaPendiente(puerta))
 
-  // analizar cambiar por polimorfismo delegando en criterioDecision
   def decidirPuerta(): Option[Puerta] = {
     if (puertasPendientes.isEmpty)
       return None

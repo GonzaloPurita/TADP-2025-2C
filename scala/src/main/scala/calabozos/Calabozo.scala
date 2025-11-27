@@ -37,6 +37,5 @@ def nivelesASubirParaSuperar(grupo: Grupo, calabozo: Calabozo): Option[Int] = {
       case Failure(_) => f(grupo.subirNivel(), calabozo, nivelesSubidos + 1)
     }
   }
-  
   f(grupo, calabozo, 0)
 }
