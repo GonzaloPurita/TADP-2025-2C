@@ -36,3 +36,15 @@ def nivelesASubirParaSuperar(grupo: Grupo, calabozo: Calabozo): Option[Int] = {
   }
   f(grupo, calabozo, 0)
 }
+
+def nivelesASubirParaSuperar2(grupo: Grupo, calabozo: Calabozo): Option[Int] = {
+  def f(grupo: Grupo, calabozo: Calabozo, nivelExtra: Int): Option[Int] = {
+    if (nivelExtra > 20) return None
+
+    recorrerCalabozo(grupo, calabozo)
+      .map(_ => nivelExtra) // Si es exito, nos quedamos con el nivel actual (Some(nivelExtra))
+      .toOption // Lo pasamos a un option ya que es un try
+      .getOrElse(f(grupo.subirNivel(), calabozo, nivelExtra + 1)) // En caso de que falle, intentamos con un nivel más 
+  }
+  f(grupo, calabozo, 0)
+}
