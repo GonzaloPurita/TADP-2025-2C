@@ -52,7 +52,7 @@ case class Grupo(
         .maxBy { (_, grupoAfectado, vivosAlInicio) =>
           val vivosActual = grupoAfectado.heroes.length
           vivosActual * 10 - (vivosAlInicio - vivosActual) * 5
-            + grupoAfectado.cofreComun.length + grupoAfectado.heroes.map(_.caracteristicas.nivel).max
+            + this.cofreComun.length + this.heroes.map(_.caracteristicas.nivel).max
         }._1)
     }
   }

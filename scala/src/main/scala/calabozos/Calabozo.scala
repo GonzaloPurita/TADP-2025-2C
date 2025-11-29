@@ -10,9 +10,9 @@ def recorrerCalabozo(grupo: Grupo, calabozo: Calabozo): Try[Grupo] = {
 }
 
 def puntajeDeGrupo(grupoAntes: Grupo, grupoDesp: Try[Grupo]): Int = {
-  grupoDesp.map { g =>
+  grupoDesp.map { grupoActual =>
     grupoAntes.heroes.length * 10 -
-    (grupoAntes.heroes.length - g.heroes.length) * 5 +
+    (grupoAntes.heroes.length - grupoActual.heroes.length) * 5 +
     grupoAntes.cofreComun.length +
     grupoAntes.heroes.map(_.caracteristicas.nivel).max
   }.getOrElse(0)
