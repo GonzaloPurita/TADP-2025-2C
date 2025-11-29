@@ -12,7 +12,7 @@ def recorrerHabitacion(grupo: Grupo, habitacion: Habitacion): Try[Grupo] = {
     .map(_.agregarPuertasPendientes(habitacion.puertas))
     .flatMap { grupoConPuertas =>
       grupoConPuertas.decidirPuerta()
-        .map(p => p.abrir(grupoConPuertas))                         
+        .map(p => p.abrir(grupoConPuertas))
         .getOrElse(Failure(CalabozoSinSalidaException(grupo)))
     }
 }

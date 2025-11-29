@@ -40,25 +40,24 @@ case class Grupo(
     puertas.foldLeft(this)((grupo, puerta) => grupo.agregarPuertaPendiente(puerta))
 
   def decidirPuerta(): Option[Puerta] = {
-    if (puertasPendientes.isEmpty)
-      return None
+    if (puertasPendientes.isEmpty) return None
     lider().criterioDecision match {
       case heroico => Some(puertasPendientes.head)
       case ordenado => Some(puertasPendientes.find(_.puedeSerAbiertaPor(this))
         .getOrElse(puertasPendientes.head))
       case vidente => Some(puertasPendientes
         .flatMap { p =>
-          Try(soloSiguientePuerta(p)).toOption.map(grupo => (p, grupo, this.heroes.length))
+          Try(aplicarSituacionSiguientePuertaAlGrupo(p)).toOption.map(grupoAfectado => (p, grupoAfectado, this.heroes.length))
         }
-        .maxBy { (_, grupo, vivosAlInicio) =>
-          val vivosActual = grupo.heroes.length
+        .maxBy { (_, grupoAfectado, vivosAlInicio) =>
+          val vivosActual = grupoAfectado.heroes.length
           vivosActual * 10 - (vivosAlInicio - vivosActual) * 5
-            + grupo.cofreComun.length + grupo.heroes.map(_.caracteristicas.nivel).max
+            + grupoAfectado.cofreComun.length + grupoAfectado.heroes.map(_.caracteristicas.nivel).max
         }._1)
     }
   }
 
-  private def soloSiguientePuerta(puerta: Puerta): Grupo = {
+  private def aplicarSituacionSiguientePuertaAlGrupo(puerta: Puerta): Grupo = {
     if (puerta.puedeSerAbiertaPor(this)) {
       puerta.habitacion.situacion(this).get
     } else throw new ElGrupoNoPuedeAbrirLaPuerta(puerta)
