@@ -4,9 +4,6 @@ import scala.util.{Failure, Success, Try}
 
 case class Calabozo(puertaPrincipal: Puerta)
 
-class ElGrupoNoPuedeAbrirLaPuerta(puerta: Puerta) 
-  extends RuntimeException("El grupo no pudo abrir la puerta: " + puerta)
-
 def recorrerCalabozo(grupo: Grupo, calabozo: Calabozo): Try[Grupo] = {
   val puerta = calabozo.puertaPrincipal
   puerta.abrir(grupo.agregarPuertaPendiente(puerta))

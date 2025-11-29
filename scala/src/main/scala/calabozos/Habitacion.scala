@@ -2,6 +2,9 @@ package calabozos
 
 import scala.util.{Failure, Success, Try}
 
+case class CalabozoSinSalidaException(grupo: Grupo)
+  extends RuntimeException("El calabozo no tiene salida: " + grupo)
+
 case class Habitacion(situacion: Situacion, puertas: List[Puerta])
 
 def recorrerHabitacion(grupo: Grupo, habitacion: Habitacion): Try[Grupo] = {
@@ -10,7 +13,7 @@ def recorrerHabitacion(grupo: Grupo, habitacion: Habitacion): Try[Grupo] = {
     .flatMap { grupoConPuertas =>
       grupoConPuertas.decidirPuerta()
         .map(p => p.abrir(grupoConPuertas))                         
-        .getOrElse(Failure(new Exception("El calabozo no tiene salida")))
+        .getOrElse(Failure(CalabozoSinSalidaException(grupo)))
     }
 }
 

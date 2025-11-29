@@ -2,13 +2,16 @@ package calabozos
 
 import scala.util.{Success, Try}
 
+case class GrupoMuertoException(grupo: Grupo)
+  extends RuntimeException("El grupo está muerto: " + grupo)
+
 case class Grupo(
     heroes: List[Heroe],
     cofreComun: List[Item],
     puertasRecorridas: List[Puerta],
     puertasPendientes: List[Puerta]
   ) {
-  require(heroes.nonEmpty, "El grupo esta muerto!")
+  if(heroes.nonEmpty) throw GrupoMuertoException(this)
 
   def lider(): Heroe = heroes.head
 
@@ -61,9 +64,6 @@ case class Grupo(
     } else throw new ElGrupoNoPuedeAbrirLaPuerta(puerta)
   }
 }
-
-class GrupoMuertoException(habitacion: Habitacion)
-    extends RuntimeException("El grupo murio en la habitacion: " + habitacion)
 
 trait Item
 case object llave extends Item

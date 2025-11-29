@@ -2,6 +2,9 @@ package calabozos
 
 import scala.util.{Failure, Success, Try}
 
+class ElGrupoNoPuedeAbrirLaPuerta(puerta: Puerta)
+  extends RuntimeException("El grupo no pudo abrir la puerta: " + puerta)
+
 case class Puerta(habitacion: Habitacion, dificultades: List[Dificultad]) {
   def puedeSerAbiertaPor(grupo: Grupo): Boolean = {
     tieneLadronDeHabilidad(20)(grupo) ||
