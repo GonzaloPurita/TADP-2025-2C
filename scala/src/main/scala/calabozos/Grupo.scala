@@ -11,7 +11,7 @@ case class Grupo(
     puertasRecorridas: List[Puerta],
     puertasPendientes: List[Puerta]
   ) {
-  if(heroes.nonEmpty) throw GrupoMuertoException(this)
+  if(heroes.isEmpty) throw GrupoMuertoException(this)
 
   def lider(): Heroe = heroes.head
 
